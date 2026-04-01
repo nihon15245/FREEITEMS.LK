@@ -1,6 +1,7 @@
 "use client";
 import ItemCard from "@/app/components/ItemCard";
 import Navbar from "@/app/components/Navbar";
+import SkeletonItemPage from "@/app/components/skeletons/SkeletonItemPage";
 import TimeText from "@/app/components/timeText";
 import useFetchItems from "@/app/components/useFetchItems";
 import { useAuth } from "@/context/AuthContext";
@@ -20,19 +21,28 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function ItemDetails() {
-  const [item, setItem] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [relatedLoading, setRelatedLoading] = useState(true);
-  const [relatedItems, setRelatedItems] = useState([]);
-  const [currentImage, setCurrentImage] = useState(0);
-  const [imageShow, setImageShow] = useState(false);
-  const [showFullDescription, setShowFullDescription] = useState(false);
-  const galleryRef = useRef(null);
-  const fullscreenGalleryRef = useRef(null);
+  // Hooks
   const router = useRouter();
   const { id } = useParams();
   const { user } = useAuth();
+
+  // Refs
+  const galleryRef = useRef(null);
+  const fullscreenGalleryRef = useRef(null);
+
+  // state
+  const [item, setItem] = useState(null);
+  const [relatedItems, setRelatedItems] = useState([]);
+
+  // UI state
+  const [loading, setLoading] = useState(true);
+  const [relatedLoading, setRelatedLoading] = useState(true);
+  const [currentImage, setCurrentImage] = useState(0);
+  const [imageShow, setImageShow] = useState(false);
+  const [showFullDescription, setShowFullDescription] = useState(false);
+
+  // Error state
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchItem = async () => {
@@ -68,17 +78,11 @@ export default function ItemDetails() {
     router.back();
   }, [router]);
 
+  // 🔹 Derived values
   const timeText = TimeText(item);
-
-  const handleGalleryScroll = (ref) => {
-    if (!ref.current) return;
-    const scrollLeft = ref.current.scrollLeft;
-    const width = ref.current.clientWidth;
-    const index = Math.round(scrollLeft / width);
-    setCurrentImage(index);
-  };
-
   const category = item?.category;
+
+  // 🔹 Fetch related items
   useFetchItems(
     setRelatedItems,
     setRelatedLoading,
@@ -91,12 +95,21 @@ export default function ItemDetails() {
     setError,
   );
 
-  const handleMediumImageClicks = (index) => {
+  // Handlers
+  const handleGalleryScroll = useCallback((ref) => {
+    if (!ref.current) return;
+    const scrollLeft = ref.current.scrollLeft;
+    const width = ref.current.clientWidth;
+    const index = Math.round(scrollLeft / width);
+    setCurrentImage(index);
+  }, []);
+
+  const handleMediumImageClicks = useCallback((index) => {
     const width = galleryRef.current.clientWidth;
     galleryRef.current.scrollLeft = width * index;
-  };
+  }, []);
 
-  const handleSwipt = (side) => {
+  const handleSwipt = useCallback((side) => {
     if (side == "right") {
       const width = galleryRef.current.clientWidth;
       galleryRef.current.scrollLeft =
@@ -106,7 +119,7 @@ export default function ItemDetails() {
       galleryRef.current.scrollLeft =
         width * (galleryRef.current.scrollLeft / width - 1);
     }
-  };
+  }, []);
 
   return (
     <div>
@@ -119,270 +132,260 @@ export default function ItemDetails() {
           <ArrowLeft className="mr-2 my-1" />
           <p className="my-auto">Back to</p>
         </div>
-        <div className={loading ? "hidden" : "block"}>
-          {item && (
-            <div className="mx-2">
-              <div className="flex flex-col md:flex-row gap-x-6">
-                <div className="w-full md:basis-2/3">
-                  <div className="relative w-full">
-                    <div
-                      className="bg-gray-200 w-full h-60 sm:h-100 overflow-x-auto flex snap-x snap-mandatory gap-3 hide-scrollbar"
-                      onScroll={() => handleGalleryScroll(galleryRef)}
-                      ref={galleryRef}
-                    >
-                      {item.images && item.images.length > 0 ? (
-                        item.images.map((img, index) => (
-                          <div
-                            className="relative min-w-full h-60 sm:h-100 snap-center"
+        {item && !loading && (
+          <div className="mx-2">
+            <div className="flex flex-col md:flex-row gap-x-6">
+              <div className="w-full md:basis-2/3">
+                <div className="relative w-full">
+                  <div
+                    className="bg-gray-200 w-full h-60 sm:h-100 overflow-x-auto flex snap-x snap-mandatory gap-3 hide-scrollbar"
+                    onScroll={() => handleGalleryScroll(galleryRef)}
+                    ref={galleryRef}
+                  >
+                    {item.images && item.images.length > 0 ? (
+                      item.images.map((img, index) => (
+                        <div
+                          className="relative min-w-full h-60 sm:h-100 snap-center"
+                          key={index}
+                        >
+                          <Image
+                            src={img}
+                            alt={`${item.title} Image ${index + 1}`}
+                            className="w-full h-full object-cover rounded cursor-pointer"
+                            width={100}
+                            height={100}
+                            loading={index === 0 ? "eager" : "lazy"}
+                            onClick={() => {
+                              setCurrentImage(index);
+                              setImageShow(true);
+                            }}
+                            sizes="(max-width: 640px) 100vw, 700px"
+                          />
+                        </div>
+                      ))
+                    ) : (
+                      <div className="bg-gray-200 min-w-full h-60 sm:h-100">
+                        No images available
+                      </div>
+                    )}
+                  </div>
+                  {item.images && item.images.length > 0 && (
+                    <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
+                      {currentImage + 1} / {item.images.length}
+                    </div>
+                  )}
+
+                  {item.images && item.images.length > 1 && (
+                    <div>
+                      <div className="flex justify-center gap-2 mt-2 md:hidden">
+                        {item.images.map((img, index) => (
+                          <span
+                            className={`rounded-full h-2 w-2 ${
+                              currentImage === index
+                                ? `bg-emerald-800`
+                                : `bg-white border`
+                            }`}
                             key={index}
-                          >
-                            <Image
-                              src={img}
-                              alt={`${item.title} Image ${index + 1}`}
-                              className="w-full h-full object-cover rounded cursor-pointer"
-                              width={100}
-                              height={100}
-                              loading={index === 0 ? "eager" : "lazy"}
-                              onClick={() => {
-                                setCurrentImage(index);
-                                setImageShow(true);
-                              }}
-                              sizes="(max-width: 640px) 100vw, 700px"
-                            />
-                          </div>
-                        ))
-                      ) : (
-                        <div className="bg-gray-200 min-w-full h-60 sm:h-100">
-                          No images available
-                        </div>
-                      )}
-                    </div>
-                    {item.images && item.images.length > 0 && (
-                      <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
-                        {currentImage + 1} / {item.images.length}
+                          ></span>
+                        ))}
                       </div>
-                    )}
-
-                    {item.images && item.images.length > 1 && (
-                      <div>
-                        <div className="flex justify-center gap-2 mt-2 md:hidden">
-                          {item.images.map((img, index) => (
-                            <span
-                              className={`rounded-full h-2 w-2 ${
-                                currentImage === index
-                                  ? `bg-emerald-800`
-                                  : `bg-white border`
-                              }`}
-                              key={index}
-                            ></span>
-                          ))}
-                        </div>
-                        <div className="justify-center gap-2 mt-2 hidden md:flex overflow-x-auto">
-                          {item.images.map((img, index) => (
-                            <Image
-                              key={index}
-                              src={img}
-                              alt={`${item.title} Image ${index + 1}`}
-                              className="w-20 h-20 object-cover rounded cursor-pointer"
-                              width={100}
-                              height={100}
-                              loading={index === 0 ? "eager" : "lazy"}
-                              onClick={() => {
-                                handleMediumImageClicks(index);
-                              }}
-                              sizes="(max-width: 640px) 100vw, 50px"
-                            />
-                          ))}
-                        </div>
-                        <div
-                          className="absolute top-45 right-2 bg-black/40 text-white text-xs px-1 py-1 rounded cursor-pointer hidden md:block"
-                          onClick={() => handleSwipt("right")}
-                        >
-                          <ChevronRight />
-                        </div>
-                        <div
-                          className="absolute top-45 left-2 bg-black/40 text-white text-xs px-1 py-1 rounded cursor-pointer hidden md:block"
-                          onClick={() => handleSwipt("left")}
-                        >
-                          <ChevronLeft />
-                        </div>
+                      <div className="justify-center gap-2 mt-2 hidden md:flex overflow-x-auto">
+                        {item.images.map((img, index) => (
+                          <Image
+                            key={index}
+                            src={img}
+                            alt={`${item.title} Image ${index + 1}`}
+                            className="w-20 h-20 object-cover rounded cursor-pointer"
+                            width={100}
+                            height={100}
+                            loading={index === 0 ? "eager" : "lazy"}
+                            onClick={() => {
+                              handleMediumImageClicks(index);
+                            }}
+                            sizes="(max-width: 640px) 100vw, 50px"
+                          />
+                        ))}
                       </div>
-                    )}
-                  </div>
-
-                  <div className="p-2 w-full">
-                    <div className="grid grid-cols-6 my-2">
-                      <div className="col-span-4">
-                        <h1 className="text-lg font-medium line-clamp-1">
-                          {item.title}
-                        </h1>
-                        <p className="flex text-sm text-gray-500">
-                          <MapPin size={20} className="mr-1 my-auto" />
-                          {item.city}, {item.district}
-                        </p>
-                      </div>
-                      <div className="col-span-2 flex justify-end text-sm text-gray-500 my-auto">
-                        <p>{timeText}</p>
-                      </div>
-                    </div>
-                    <div className="border-t border-gray-300 pt-5 mt-5">
-                      <div className="grid grid-cols-2">
-                        <p className="text-gray-500">Brand:</p>
-                        <p className="text-gray-700 font-medium line-clamp-1">
-                          {item.brand ? item.brand : "Unknown"}
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-2">
-                        <p className="text-gray-500">Model:</p>
-                        <p className="text-gray-700 font-medium line-clamp-1">
-                          {item.model ? item.model : "Unknown"}
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-2">
-                        <p className="text-gray-500">Condition:</p>
-                        <p className="text-gray-700 font-medium line-clamp-1">
-                          {item.condition ? item.condition : "Unknown"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="border-b border-t border-gray-300 py-5 mt-5">
-                      <h2 className="text-lg font-medium">Description</h2>
-                      <p
-                        className={`text-gray-500 whitespace-pre-line ${showFullDescription ? "" : "line-clamp-10"}`}
+                      <div
+                        className="absolute top-45 right-2 bg-black/40 text-white text-xs px-1 py-1 rounded cursor-pointer hidden md:block"
+                        onClick={() => handleSwipt("right")}
                       >
-                        {item.description}
-                      </p>
-                      {item.description && item.description.length > 300 && (
-                        <button
-                          className="w-full flex justify-end px-2 text-emerald-700"
-                          onClick={() =>
-                            setShowFullDescription(!showFullDescription)
-                          }
-                        >
-                          {showFullDescription
-                            ? "read less..."
-                            : "read more..."}
-                        </button>
-                      )}
+                        <ChevronRight />
+                      </div>
+                      <div
+                        className="absolute top-45 left-2 bg-black/40 text-white text-xs px-1 py-1 rounded cursor-pointer hidden md:block"
+                        onClick={() => handleSwipt("left")}
+                      >
+                        <ChevronLeft />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
-                <div className="p-2 w-full md:basis-1/3">
-                  <div className="border-b border-gray-300 pb-5">
-                    <h2 className="text-lg font-medium mb-3">
-                      Owner Information
-                    </h2>
-                    <div className="my-1 mx-2">
-                      <p className="text-gray-600 font-medium text-md">
-                        Listed By
-                      </p>
-                      <p className="line-clamp-1 font-bold text-md">
-                        {item.ownerName}
+                <div className="p-2 w-full">
+                  <div className="grid grid-cols-6 my-2">
+                    <div className="col-span-4">
+                      <h1 className="text-lg font-medium line-clamp-1">
+                        {item.title}
+                      </h1>
+                      <p className="flex text-sm text-gray-500">
+                        <MapPin size={20} className="mr-1 my-auto" />
+                        {item.city}, {item.district}
                       </p>
                     </div>
-                    <div className="my-1 mx-2">
-                      <p className="text-gray-600 font-medium text-md">
-                        Contact
-                      </p>
-                      {user && user.emailVerified && (
-                        <p className=" font-bold text-md">{item.phone}</p>
-                      )}
-                      {user && !user.emailVerified && (
-                        <p className=" font-bold text-md">
-                          Please verify your{" "}
-                          <Link
-                            href={"/verify-email"}
-                            className="text-blue-400 underline"
-                          >
-                            email address
-                          </Link>{" "}
-                          to see contact details.
-                        </p>
-                      )}
-                      {!user && (
-                        <p className=" font-bold text-md">
-                          Please{" "}
-                          <Link
-                            href={"/login"}
-                            className="text-blue-400 underline"
-                          >
-                            Login
-                          </Link>{" "}
-                          to see details.
-                        </p>
-                      )}
+                    <div className="col-span-2 flex justify-end text-sm text-gray-500 my-auto">
+                      <p>{timeText}</p>
                     </div>
                   </div>
-                  <div className="border-b border-gray-300 py-5">
-                    <h2 className="text-lg font-medium mb-3">
-                      Request this Item
-                    </h2>
-
-                    {user && user.emailVerified && (
-                      <div className="grid grid-cols-2 gap-3">
-                        <button className="bg-emerald-700 text-white rounded py-2 font-medium hover:bg-emerald-800">
-                          Request
-                        </button>
-
-                        <button
-                          className="border border-emerald-700 text-emerald-700 rounded py-2 font-medium hover:bg-emerald-50"
-                          onClick={() =>
-                            (window.location.href = `tel:${item.phone}`)
-                          }
-                        >
-                          Call to Request
-                        </button>
-                      </div>
-                    )}
-                    {user && !user.emailVerified && (
-                      <Link href={"/verify-email"}>
-                        <button className="bg-emerald-600 w-full text-white rounded py-2 font-medium hover:bg-emerald-800">
-                          Verify Email to Request the Item.
-                        </button>
-                      </Link>
-                    )}
-                    {!user && (
-                      <Link href={"/login"}>
-                        <button className="bg-emerald-500 w-full text-white rounded py-2 font-medium hover:bg-emerald-800">
-                          Login to Request the Item.
-                        </button>
-                      </Link>
+                  <div className="border-t border-gray-300 pt-5 mt-5">
+                    <div className="grid grid-cols-2">
+                      <p className="text-gray-500">Brand:</p>
+                      <p className="text-gray-700 font-medium line-clamp-1">
+                        {item.brand ? item.brand : "Unknown"}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2">
+                      <p className="text-gray-500">Model:</p>
+                      <p className="text-gray-700 font-medium line-clamp-1">
+                        {item.model ? item.model : "Unknown"}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2">
+                      <p className="text-gray-500">Condition:</p>
+                      <p className="text-gray-700 font-medium line-clamp-1">
+                        {item.condition ? item.condition : "Unknown"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="border-b border-t border-gray-300 py-5 mt-5">
+                    <h2 className="text-lg font-medium">Description</h2>
+                    <p
+                      className={`text-gray-500 whitespace-pre-line ${showFullDescription ? "" : "line-clamp-10"}`}
+                    >
+                      {item.description}
+                    </p>
+                    {item.description && item.description.length > 300 && (
+                      <button
+                        className="w-full flex justify-end px-2 text-emerald-700"
+                        onClick={() =>
+                          setShowFullDescription(!showFullDescription)
+                        }
+                      >
+                        {showFullDescription ? "read less..." : "read more..."}
+                      </button>
                     )}
                   </div>
                 </div>
               </div>
-              <div className="p-2">
-                <div className="pt-5">
-                  <h2 className="text-lg font-medium mb-3">Related Items</h2>
-                  {relatedLoading && (
-                    <div className="flex justify-center py-10">
-                      <div className="animate-spin h-6 w-6 border-2 border-emerald-700 border-t-transparent rounded-full"></div>
-                    </div>
-                  )}
-                  {!relatedLoading && relatedItems.length === 0 && (
-                    <p className="text-gray-500 text-sm">
-                      No related items found.
+
+              <div className="p-2 w-full md:basis-1/3">
+                <div className="border-b border-gray-300 pb-5">
+                  <h2 className="text-lg font-medium mb-3">
+                    Owner Information
+                  </h2>
+                  <div className="my-1 mx-2">
+                    <p className="text-gray-600 font-medium text-md">
+                      Listed By
                     </p>
-                  )}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 border sm:border-0 border-gray-200">
-                    {relatedItems.map(
-                      (relateItem) =>
-                        relateItem.id !== item.id && (
-                          <ItemCard key={relateItem.id} item={relateItem} />
-                        ),
+                    <p className="line-clamp-1 font-bold text-md">
+                      {item.ownerName}
+                    </p>
+                  </div>
+                  <div className="my-1 mx-2">
+                    <p className="text-gray-600 font-medium text-md">Contact</p>
+                    {user && user.emailVerified && (
+                      <p className=" font-bold text-md">{item.phone}</p>
+                    )}
+                    {user && !user.emailVerified && (
+                      <p className=" font-bold text-md">
+                        Please verify your{" "}
+                        <Link
+                          href={"/verify-email"}
+                          className="text-blue-400 underline"
+                        >
+                          email address
+                        </Link>{" "}
+                        to see contact details.
+                      </p>
+                    )}
+                    {!user && (
+                      <p className=" font-bold text-md">
+                        Please{" "}
+                        <Link
+                          href={"/login"}
+                          className="text-blue-400 underline"
+                        >
+                          Login
+                        </Link>{" "}
+                        to see details.
+                      </p>
                     )}
                   </div>
+                </div>
+                <div className="border-b border-gray-300 py-5">
+                  <h2 className="text-lg font-medium mb-3">
+                    Request this Item
+                  </h2>
+
+                  {user && user.emailVerified && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <button className="bg-emerald-700 text-white rounded py-2 font-medium hover:bg-emerald-800">
+                        Request
+                      </button>
+
+                      <button
+                        className="border border-emerald-700 text-emerald-700 rounded py-2 font-medium hover:bg-emerald-50"
+                        onClick={() =>
+                          (window.location.href = `tel:${item.phone}`)
+                        }
+                      >
+                        Call to Request
+                      </button>
+                    </div>
+                  )}
+                  {user && !user.emailVerified && (
+                    <Link href={"/verify-email"}>
+                      <button className="bg-emerald-600 w-full text-white rounded py-2 font-medium hover:bg-emerald-800">
+                        Verify Email to Request the Item.
+                      </button>
+                    </Link>
+                  )}
+                  {!user && (
+                    <Link href={"/login"}>
+                      <button className="bg-emerald-500 w-full text-white rounded py-2 font-medium hover:bg-emerald-800">
+                        Login to Request the Item.
+                      </button>
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
-          )}
-        </div>
-        <div
-          className={`flex justify-center py-10 ${!loading ? `hidden` : `block`}`}
-        >
-          <div className="animate-spin h-6 w-6 border-2 border-emerald-700 border-t-transparent rounded-full"></div>
-        </div>
+            <div className="p-2">
+              <div className="pt-5">
+                <h2 className="text-lg font-medium mb-3">Related Items</h2>
+                {relatedLoading && (
+                  <div className="flex justify-center py-10">
+                    <div className="animate-spin h-6 w-6 border-2 border-emerald-700 border-t-transparent rounded-full"></div>
+                  </div>
+                )}
+                {!relatedLoading && relatedItems.length === 0 && (
+                  <p className="text-gray-500 text-sm">
+                    No related items found.
+                  </p>
+                )}
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 border sm:border-0 border-gray-200">
+                  {relatedItems.map(
+                    (relateItem) =>
+                      relateItem.id !== item.id && (
+                        <ItemCard key={relateItem.id} item={relateItem} />
+                      ),
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {loading && <SkeletonItemPage />}
         <div
           className={`w-full text-center text-gray-500 mx-auto ${!loading && !item ? `block` : `hidden`}`}
         >

@@ -7,6 +7,7 @@ import ItemCardProfile from "../components/ItemCardProfile";
 import useFetchItems from "../components/useFetchItems";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { SketelonProfileItemCard } from "../components/skeletons/SkeletonProfileItemCard";
 
 export default function Dashboard() {
   const [items, setItems] = useState([]);
@@ -60,11 +61,7 @@ export default function Dashboard() {
         <div>
           <h1 className="font-bold mb-5">My Listings</h1>
           <div>
-            {loading && (
-              <div className="flex justify-center py-10">
-                <div className="animate-spin h-6 w-6 border-2 border-emerald-700 border-t-transparent rounded-full"></div>
-              </div>
-            )}
+            {loading && <SketelonProfileItemCard />}
             {!loading && items.length === 0 && (
               <p className="text-sm text-gray-500  w-full mx-auto text-center my-5">
                 No items available.

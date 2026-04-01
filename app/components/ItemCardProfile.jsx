@@ -104,7 +104,7 @@ export default function ItemCardProfile({
       </Link>
       <div className="grid grid-cols-2 mt-5 space-x-1">
         <Link
-          href={`/edit-item/${item.id}`}
+          href={`/post?id=${item.id}`}
           className="border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300"
         >
           Edit

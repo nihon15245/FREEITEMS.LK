@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ProtectedRoute from "../components/ProtectedRoute";
 import Navbar from "../components/Navbar";
 import Image from "next/image";
@@ -10,23 +10,45 @@ import {
   ref,
   uploadBytes,
 } from "firebase/storage";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore";
 import { db, storage } from "@/firebase/firebase.config";
 import { useAuth } from "@/context/AuthContext";
 import { XIcon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+
+const CONDITION_OPTIONS = ["Used", "Lightly Used", "Brand New", "Well Used"];
+const CATEGORIES_OPTIONS = [
+  "Electronics",
+  "Furniture",
+  "Clothing",
+  "Books",
+  "Appliances",
+  "Other",
+];
+const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
+const MAX_IMAGES = 5;
 
 export default function Post() {
-  const [success, setSuccess] = useState(false);
+  // hooks
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // assign
+  const { user } = useAuth();
+  const id = searchParams.get("id");
+  const isEditMode = !!id;
   const citiesByDistrict = citiesByDistrictList;
-  const condition = ["Used", "Lightly Used", "Brand New", "Well Used"];
-  const categories = [
-    "Electronics",
-    "Furniture",
-    "Clothing",
-    "Books",
-    "Appliances",
-    "Other",
-  ];
+
+  // useStates
+  const [success, setSuccess] = useState(false);
+  const [deletedImages, setDeletedImages] = useState([]);
   const [formData, setFormData] = useState({
     category: "",
     district: "",
@@ -42,7 +64,63 @@ export default function Post() {
   const [error, setError] = useState({});
   const [checkbox, setCheckbox] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { user } = useAuth();
+
+  // fetch data if in edit mode
+  useEffect(() => {
+    const fetchItem = async () => {
+      if (!id) {
+        setFormData({
+          category: "",
+          district: "",
+          city: "",
+          condition: "",
+          title: "",
+          brand: "",
+          model: "",
+          description: "",
+          phone: "",
+        });
+        setError({});
+        images.forEach((img) => URL.revokeObjectURL(img.preview));
+        setImages([]);
+        return;
+      }
+      try {
+        const docRef = doc(db, "items", id);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          // set the data
+          setFormData({
+            category: data.category || "",
+            district: data.district || "",
+            city: data.city || "",
+            condition: data.condition || "",
+            title: data.title || "",
+            brand: data.brand || "",
+            model: data.model || "",
+            description: data.description || "",
+            phone: data.phone || "",
+          });
+          // load the images
+          setImages(
+            (data.images || []).map((url) => ({
+              file: null,
+              preview: url,
+              isExisting: true,
+            })),
+          );
+        }
+      } catch (err) {
+        setError((prev) => ({
+          ...prev,
+          Edit: "Loading item failed for editing.",
+        }));
+        console.log(err.message);
+      }
+    };
+    fetchItem();
+  }, [id]);
 
   // handle input changes
   const handleChange = (e) => {
@@ -81,7 +159,7 @@ export default function Post() {
     const files = Array.from(e.target.files);
     const MAX_SIZE = 3 * 1024 * 1024;
 
-    if (images.length + files.length > 5) {
+    if (images.length + files.length > MAX_IMAGES) {
       setError((prev) => ({ ...prev, images: "Maximum 5 images allowed." }));
       return;
     }
@@ -170,18 +248,34 @@ export default function Post() {
     try {
       setLoading(true);
       uploadedImages = await uploadImages();
+      for (const url of deletedImages) {
+        try {
+          const imgRef = ref(storage, url);
+          await deleteObject(imgRef);
+        } catch (err) {
+          console.log("Failed to delete the inage", err.message);
+        }
+      }
       const imageUrls = uploadedImages.map((img) => img.url);
-      await addDoc(collection(db, "items"), {
-        ...cleanedData,
-        images: imageUrls,
-        status: "available",
-        views: 0,
-        favoritesCount: 0,
-        ownerId: user.uid,
-        ownerName: user.displayName ? user.displayName.split(" ")[0] : "User",
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      if (isEditMode) {
+        await updateDoc(doc(db, "items", id), {
+          ...cleanedData,
+          images: imageUrls,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await addDoc(collection(db, "items"), {
+          ...cleanedData,
+          images: imageUrls,
+          status: "available",
+          views: 0,
+          favoritesCount: 0,
+          ownerId: user.uid,
+          ownerName: user.displayName ? user.displayName.split(" ")[0] : "User",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
       setFormData({
         category: "",
         district: "",
@@ -196,7 +290,11 @@ export default function Post() {
       setError({});
       images.forEach((img) => URL.revokeObjectURL(img.preview));
       setImages([]);
-      setSuccess(true);
+      if (isEditMode) {
+        router.push("/dashboard");
+      } else {
+        setSuccess(true);
+      }
     } catch (err) {
       // delete images if failed
       try {
@@ -221,10 +319,14 @@ export default function Post() {
     const uploadedImages = [];
     try {
       for (const img of images) {
+        //  Skip already uploaded images
+        if (img.isExisting) {
+          uploadedImages.push({ url: img.preview, path: null });
+          continue;
+        }
         const file = img.file;
-        const MAX_SIZE = 3 * 1024 * 1024;
 
-        if (file.size > MAX_SIZE) {
+        if (file.size > MAX_IMAGE_SIZE) {
           setError((prev) => ({
             ...prev,
             images: "Each image must be smaller than 3MB.",
@@ -284,7 +386,7 @@ export default function Post() {
                   <option defaultValue={true} hidden>
                     Select Category
                   </option>
-                  {categories.map((cat) => (
+                  {CATEGORIES_OPTIONS.map((cat) => (
                     <option value={cat} key={cat}>
                       {cat}
                     </option>
@@ -365,7 +467,7 @@ export default function Post() {
                   <option defaultValue={true} hidden>
                     Select Condition
                   </option>
-                  {condition.map((con) => (
+                  {CONDITION_OPTIONS.map((con) => (
                     <option value={con} key={con}>
                       {con}
                     </option>
@@ -472,6 +574,12 @@ export default function Post() {
                       <button
                         type="button"
                         onClick={() => {
+                          if (images[index].isExisting) {
+                            setDeletedImages((prev) => [
+                              ...prev,
+                              images[index].preview,
+                            ]);
+                          }
                           URL.revokeObjectURL(images[index].preview);
                           setImages((prev) =>
                             prev.filter((_, i) => i !== index),
@@ -535,7 +643,13 @@ export default function Post() {
                   className="block sm:w-3xs w-full mt-3  bg-emerald-600 text-white py-2 mx-auto cursor-pointer disabled:cursor-not-allowed"
                   disabled={loading}
                 >
-                  {loading ? "Posting..." : "Post Ad"}
+                  {loading
+                    ? isEditMode
+                      ? "Updating..."
+                      : "Posting..."
+                    : isEditMode
+                      ? "Update Ad"
+                      : "Post Ad"}
                 </button>
               </div>
             </div>
@@ -555,7 +669,9 @@ export default function Post() {
             <div>
               <p className="font-bold text-green-800">Thanks!</p>
               <p className="text-sm text-green-600">
-                Successfully added New Item. Thanks for sharing.
+                {isEditMode
+                  ? "Successfully updated the Item. Thanks for updating."
+                  : "Successfully added New Item. Thanks for sharing."}
               </p>
             </div>
           </div>

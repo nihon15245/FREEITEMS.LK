@@ -20,8 +20,8 @@ export default function ProtectedRoute({ children }) {
   if (loading) {
     return (
       <div className="w-full h-screen flex items-center justify-center">
-        <div className="px-6 py-3 max-w-fit text-gray-400 rounded-2xl">
-          Loading...
+        <div className="px-6 py-3 max-w-fit text-gray-400 rounded-2xl animate-pulse">
+          Checking access...
         </div>
       </div>
     );
