@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 14, "column": 0}, "map": {"version":3,"sources":["file:///Users/nihonarunodya/Documents/projects/FREEITEMS.LK/app/test/page.js"],"sourcesContent":["import React from \"react\";\n\nexport default function page() {\n  let arr = [1, 2, 3, 2, 4, 2, 5, 3, 9, 9];\n\n  let freq = {};\n\n  for (let i = 0; i < arr.length; i++) {\n    if (freq[arr[i]]) {\n      freq[arr[i]]++; // already exists → increase count\n    } else {\n      freq[arr[i]] = 1; // first time → set to 1\n    }\n  }\n\n  console.log(freq);\n\n  return <div>page</div>;\n}\n"],"names":[],"mappings":";;;;;AAAA;;;AAEe,SAAS;IACtB,IAAI,MAAM;QAAC;QAAG;QAAG;QAAG;QAAG;QAAG;QAAG;QAAG;QAAG;QAAG;KAAE;IAExC,IAAI,OAAO,CAAC;IAEZ,IAAK,IAAI,IAAI,GAAG,IAAI,IAAI,MAAM,EAAE,IAAK;QACnC,IAAI,IAAI,CAAC,GAAG,CAAC,EAAE,CAAC,EAAE;YAChB,IAAI,CAAC,GAAG,CAAC,EAAE,CAAC,IAAI,kCAAkC;QACpD,OAAO;YACL,IAAI,CAAC,GAAG,CAAC,EAAE,CAAC,GAAG,GAAG,wBAAwB;QAC5C;IACF;IAEA,QAAQ,GAAG,CAAC;IAEZ,qBAAO,8OAAC;kBAAI;;;;;;AACd"}}]
+}
