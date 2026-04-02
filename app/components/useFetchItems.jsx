@@ -39,7 +39,7 @@ export default function useFetchItems(
             }));
             setItems(itemsList);
           } catch (err) {
-            setError("Something went wrong. Please try again.");
+            setError(err);
           } finally {
             setLoading(false);
           }
@@ -57,7 +57,7 @@ export default function useFetchItems(
             }));
             setItems(itemsList);
           } catch (err) {
-            setError("Something went wrong. Please try again.");
+            setError(err);
           } finally {
             setLoading(false);
           }

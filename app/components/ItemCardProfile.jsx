@@ -111,7 +111,7 @@ export default function ItemCardProfile({
           <Edit className="mx-2 my-auto" size={20} />
         </Link>
         <button
-          className="border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300"
+          className="border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300 cursor-pointer"
           onClick={handleDeletingModalOpen}
         >
           Delete
@@ -120,7 +120,7 @@ export default function ItemCardProfile({
       </div>
       <button
         onClick={handleUpdateStatusModalOpen}
-        className="w-full border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300 bg-emerald-100"
+        className="w-full border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300 bg-emerald-100 cursor-pointer"
       >
         Update Status
       </button>
@@ -145,7 +145,7 @@ export default function ItemCardProfile({
 
             <div className="flex justify-end gap-2">
               <button
-                className="px-3 py-1 border rounded bg-emerald-600 text-white disabled:opacity-40"
+                className="px-3 py-1 border rounded bg-emerald-600 text-white disabled:opacity-40 cursor-pointer"
                 onClick={() => handleUpdateStatus()}
                 disabled={isUpdatingStatus}
               >
@@ -153,7 +153,7 @@ export default function ItemCardProfile({
               </button>
               <button
                 onClick={() => setShowUpdateStatusModal(false)}
-                className="px-3 py-1 border rounded disabled:opacity-40"
+                className="px-3 py-1 border rounded disabled:opacity-40 cursor-pointer"
                 disabled={isUpdatingStatus}
               >
                 Close
@@ -177,7 +177,7 @@ export default function ItemCardProfile({
 
             <div className="flex justify-end gap-2">
               <button
-                className="px-3 py-1 border rounded bg-red-500 text-white disabled:opacity-40"
+                className="px-3 py-1 border rounded bg-red-500 text-white disabled:opacity-40 cursor-pointer"
                 onClick={() => handleDeleteItem()}
                 disabled={isDeletingItem}
               >
@@ -185,7 +185,7 @@ export default function ItemCardProfile({
               </button>
               <button
                 onClick={() => setShowDeleteModal(false)}
-                className="px-3 py-1 border rounded disabled:opacity-40"
+                className="px-3 py-1 border rounded disabled:opacity-40 cursor-pointer"
                 disabled={isDeletingItem}
               >
                 Close

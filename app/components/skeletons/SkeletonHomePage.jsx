@@ -9,18 +9,18 @@ export default function SkeletonHomePage() {
           key={i}
         >
           <div className="space-y-1">
-            <div className="h-3 bg-gray-300 rounded w-1/3"></div>
-            <div className="h-3 bg-gray-300 rounded w-1/4"></div>
+            <div className="h-3 bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 rounded w-1/3"></div>
+            <div className="h-3 bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 rounded w-1/4"></div>
           </div>
 
           <div className="aspect-square relative mt-2">
-            <div className="bg-gray-300 w-full h-full rounded"></div>
+            <div className="bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 w-full h-full rounded"></div>
           </div>
 
           <div className="mt-2 space-y-2">
-            <div className="h-4 bg-gray-300 rounded w-3/4"></div>
-            <div className="h-3 bg-gray-300 rounded w-1/2"></div>
-            <div className="h-3 bg-gray-300 rounded w-1/3"></div>
+            <div className="h-4 bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 rounded w-3/4"></div>
+            <div className="h-3 bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 rounded w-1/2"></div>
+            <div className="h-3 bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 rounded w-1/3"></div>
           </div>
         </div>
       ))}
