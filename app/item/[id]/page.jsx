@@ -1,5 +1,5 @@
 "use client";
-import ItemCard from "@/app/components/ItemCard";
+import ItemCard from "@/app/components/ItemCardHome";
 import Navbar from "@/app/components/Navbar";
 import SkeletonItemPage from "@/app/components/skeletons/SkeletonItemPage";
 import TimeText from "@/app/components/timeText";

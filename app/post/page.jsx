@@ -22,16 +22,8 @@ import { db, storage } from "@/firebase/firebase.config";
 import { useAuth } from "@/context/AuthContext";
 import { XIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { OtherData } from "../data/otherData";
 
-const CONDITION_OPTIONS = ["Used", "Lightly Used", "Brand New", "Well Used"];
-const CATEGORIES_OPTIONS = [
-  "Electronics",
-  "Furniture",
-  "Clothing",
-  "Books",
-  "Appliances",
-  "Other",
-];
 const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
 const MAX_IMAGES = 5;
 
@@ -45,6 +37,8 @@ export default function Post() {
   const id = searchParams.get("id");
   const isEditMode = !!id;
   const citiesByDistrict = citiesByDistrictList;
+  const CONDITION_OPTIONS = OtherData.conditions;
+  const CATEGORIES_OPTIONS = OtherData.categories;
 
   // useStates
   const [success, setSuccess] = useState(false);
