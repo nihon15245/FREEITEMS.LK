@@ -24,8 +24,8 @@ import { XIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { OtherData } from "../data/otherData";
 
-const MAX_IMAGE_SIZE = 3 * 1024 * 1024;
 const MAX_IMAGES = 5;
+const MAX_SIZE = 5 * 1024 * 1024;
 
 export default function Post() {
   // hooks
@@ -151,7 +151,6 @@ export default function Post() {
   const handleImage = (e) => {
     setError((prev) => ({ ...prev, images: undefined }));
     const files = Array.from(e.target.files);
-    const MAX_SIZE = 3 * 1024 * 1024;
 
     if (images.length + files.length > MAX_IMAGES) {
       setError((prev) => ({ ...prev, images: "Maximum 5 images allowed." }));
@@ -172,7 +171,7 @@ export default function Post() {
       if (file.size > MAX_SIZE) {
         setError((prev) => ({
           ...prev,
-          images: "Each image must be smaller than 3MB.",
+          images: "Each image must be smaller than 5MB.",
         }));
         return;
       }
@@ -261,6 +260,7 @@ export default function Post() {
         await addDoc(collection(db, "items"), {
           ...cleanedData,
           images: imageUrls,
+          searchableTitle: cleanedData.title.toLowerCase(),
           status: "available",
           views: 0,
           favoritesCount: 0,
@@ -320,7 +320,7 @@ export default function Post() {
         }
         const file = img.file;
 
-        if (file.size > MAX_IMAGE_SIZE) {
+        if (file.size > MAX_SIZE) {
           setError((prev) => ({
             ...prev,
             images: "Each image must be smaller than 3MB.",

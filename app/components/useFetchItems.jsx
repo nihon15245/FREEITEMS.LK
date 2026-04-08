@@ -76,6 +76,7 @@ export default function useFetchItems(
     createdAt,
     desc,
     howMany,
+    setError,
   ]);
 }
 

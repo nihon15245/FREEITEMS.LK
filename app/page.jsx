@@ -4,15 +4,17 @@ import ItemCard from "./components/ItemCardHome";
 import Navbar from "./components/Navbar";
 import "lucide-react";
 import fetchItems from "./components/useFetchItems";
-import { query } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, where } from "firebase/firestore";
 import SkeletonHomePage from "./components/skeletons/SkeletonHomePage";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import ItemCardSearch from "./components/itemCardSearch";
 import { Filter, Search, SlidersHorizontal } from "lucide-react";
+import { db } from "@/firebase/firebase.config";
 
 export default function Home() {
   // assign
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   // declair
   const [items, setItems] = useState([]);
@@ -23,6 +25,7 @@ export default function Home() {
   const [filteredItems, setFilteredItems] = useState([]);
   const [filteredItemsSearch, setFilteredItemsSearch] = useState([]);
   const [showDropDown, setShowDropDown] = useState(false);
+  const searchedQuery = searchParams.get("q") || "";
 
   fetchItems(
     setItems,
@@ -36,11 +39,11 @@ export default function Home() {
     setError,
   );
 
-  const handleSearch = () => {
+  const handleSearch = async (valueParam) => {
+    router.push(`/?q=${valueParam}`);
     setShowDropDown(false);
-    const value = searchInput;
+    const value = valueParam;
     const isSearching = value.trim() !== "";
-
     setSearch(isSearching);
 
     if (!isSearching) {
@@ -48,12 +51,44 @@ export default function Home() {
       return;
     }
 
-    const filteredItemsArray = items.filter((item) =>
-      item.title?.toLowerCase().includes(value.toLowerCase()),
-    );
+    const lowercaseSearchTitle = value.toLowerCase();
 
-    setFilteredItems(filteredItemsArray);
+    try {
+      const q = query(
+        collection(db, "items"),
+        where("searchableTitle", ">=", lowercaseSearchTitle),
+        orderBy("createdAt", "desc"),
+      );
+      const snapshot = await getDocs(q);
+      const filteredItemsArray = snapshot.docs.map((item) => ({
+        id: item.id,
+        ...item.data(),
+      }));
+
+      setFilteredItems(filteredItemsArray);
+    } catch (err) {
+      console.log(err);
+    }
   };
+
+  useEffect(() => {
+    const fetchBackSearch = () => {
+      if (searchedQuery && searchedQuery !== "") {
+        setSearchInput(searchedQuery);
+        const value = searchedQuery;
+        setSearch(true);
+
+        const filteredItemsArray = items.filter((item) =>
+          item.title?.toLowerCase().includes(value.toLowerCase()),
+        );
+
+        setFilteredItems(filteredItemsArray);
+      } else {
+        setSearch(false);
+      }
+    };
+    fetchBackSearch();
+  }, [items, searchedQuery]);
 
   error && console.log(error);
 
@@ -76,6 +111,7 @@ export default function Home() {
                   setShowDropDown(false);
                   setFilteredItems([]);
                   setSearch(false);
+                  router.push(`/`);
                   return;
                 }
 
@@ -97,7 +133,7 @@ export default function Home() {
             />
             <Search
               className="absolute right-1 top-1/2 -translate-y-1/2 text-emerald-600 w-11 h-11 bg-emerald-200 p-2 rounded-full border-2"
-              onClick={handleSearch}
+              onClick={() => handleSearch(searchInput)}
             />
             {showDropDown && (
               <div className="w-full h-fit bg-white absolute z-40 rounded shadow-md shadow-gray-600 mt-2 p-5">
@@ -110,8 +146,9 @@ export default function Home() {
                     className="border-t border-b border-gray-300 p-2"
                     onClick={() => {
                       setShowDropDown(false);
-                      setSearchInput(item.title);
-                      handleSearch();
+                      const value = item.title;
+                      setSearchInput(value);
+                      handleSearch(value);
                     }}
                   >
                     {item.title}
