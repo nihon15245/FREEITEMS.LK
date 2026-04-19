@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import ItemCard from "./components/ItemCardHome";
 import Navbar from "./components/Navbar";
 import "lucide-react";
-import fetchItems from "./components/useFetchItems";
+import useFetchItems from "./components/useFetchItems";
 import { collection, getDocs, orderBy, query, where } from "firebase/firestore";
 import SkeletonHomePage from "./components/skeletons/SkeletonHomePage";
 import { useRouter, useSearchParams } from "next/navigation";
 import ItemCardSearch from "./components/itemCardSearch";
 import { Filter, Search, SlidersHorizontal } from "lucide-react";
 import { db } from "@/firebase/firebase.config";
+import sortAndFilter from "./components/sortAndFilter";
 
 export default function Home() {
   // assign
@@ -26,8 +27,10 @@ export default function Home() {
   const [filteredItemsSearch, setFilteredItemsSearch] = useState([]);
   const [showDropDown, setShowDropDown] = useState(false);
   const searchedQuery = searchParams.get("q") || "";
+  const sortParam = searchParams.get("sort") || "";
+  const [sortType, setSortType] = useState("best");
 
-  fetchItems(
+  useFetchItems(
     setItems,
     setLoading,
     "status",
@@ -40,7 +43,7 @@ export default function Home() {
   );
 
   const handleSearch = async (valueParam) => {
-    router.push(`/?q=${valueParam}`);
+    router.push(`/?q=${valueParam}&sort=${sortType}`);
     setShowDropDown(false);
     const value = valueParam;
     const isSearching = value.trim() !== "";
@@ -51,44 +54,55 @@ export default function Home() {
       return;
     }
 
-    const lowercaseSearchTitle = value.toLowerCase();
-
-    try {
-      const q = query(
-        collection(db, "items"),
-        where("searchableTitle", ">=", lowercaseSearchTitle),
-        orderBy("createdAt", "desc"),
-      );
-      const snapshot = await getDocs(q);
-      const filteredItemsArray = snapshot.docs.map((item) => ({
-        id: item.id,
-        ...item.data(),
-      }));
-
-      setFilteredItems(filteredItemsArray);
-    } catch (err) {
-      console.log(err);
-    }
+    // sort
+    sortAndFilter(value, sortType || "best", setFilteredItems);
   };
 
+  // fetch back
   useEffect(() => {
-    const fetchBackSearch = () => {
+    const fetchBackSearch = async () => {
       if (searchedQuery && searchedQuery !== "") {
         setSearchInput(searchedQuery);
         const value = searchedQuery;
         setSearch(true);
+        setSortType(sortParam || "best");
 
-        const filteredItemsArray = items.filter((item) =>
-          item.title?.toLowerCase().includes(value.toLowerCase()),
-        );
-
-        setFilteredItems(filteredItemsArray);
+        // sort
+        sortAndFilter(value, sortParam, setFilteredItems);
       } else {
         setSearch(false);
       }
     };
     fetchBackSearch();
-  }, [items, searchedQuery]);
+  }, [searchedQuery, sortParam]);
+
+  // debounced search suggestion
+  useEffect(() => {
+    const delay = setTimeout(() => {
+      const value = searchInput;
+
+      if (value.trim().length < 2) {
+        setShowDropDown(false);
+        return;
+      }
+
+      if (search) return;
+
+      const filtered = items.filter((item) =>
+        item.title?.toLowerCase().includes(value.toLowerCase()),
+      );
+
+      setFilteredItemsSearch(filtered);
+      setShowDropDown(true);
+    }, 300);
+
+    return () => clearTimeout(delay);
+  }, [searchInput, items, search]);
+
+  useEffect(() => {
+    if (!search) return;
+    sortAndFilter(searchInput, sortType, setFilteredItems);
+  }, [sortType]);
 
   error && console.log(error);
 
@@ -114,20 +128,12 @@ export default function Home() {
                   router.push(`/`);
                   return;
                 }
-
-                const isSearching = value.trim() !== "";
-
-                if (!isSearching) {
-                  setFilteredItems([]);
-                  return;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleSearch(searchInput);
                 }
-
-                const filtered = items.filter((item) =>
-                  item.title?.toLowerCase().includes(value.toLowerCase()),
-                );
-
-                setFilteredItemsSearch(filtered);
-                setShowDropDown(true);
               }}
               className="border rounded-full py-3 pl-5 w-full bg-white"
             />
@@ -160,16 +166,21 @@ export default function Home() {
           {search && (
             <div className="grid grid-cols-3 gap-2 my-2">
               <select
-                defaultValue="sort"
                 className="text-center border-2 border-gray-300 p-1 rounded-full text-gray-600 bg-white"
+                value={sortType}
+                onChange={(e) => setSortType(e.target.value)}
               >
-                <option value="sort">Sort</option>
+                <option value="best">Best Match</option>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
               </select>
               <select
                 className="text-center border-2 border-gray-300 p-1 rounded-full text-gray-600 bg-white"
                 defaultValue="category"
               >
-                <option value="category">Category</option>
+                <option value="category" className="text-center">
+                  Category
+                </option>
               </select>
               <button className="flex border-2 border-gray-300 justify-center p-1 rounded-full text-gray-600 bg-white">
                 <div className="flex gap-1">
