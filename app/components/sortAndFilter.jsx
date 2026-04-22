@@ -8,7 +8,9 @@ export default async function sortAndFilter(value, sortType, setFilteredItems) {
   try {
     const q = query(
       collection(db, "items"),
+      where("searchableTitle", ">=", wordsInLowercaseSearchTitle[0]),
       where("searchableTitle", "<=", wordsInLowercaseSearchTitle[0] + "\uf8ff"),
+      orderBy("searchableTitle"),
       orderBy("createdAt", "desc"),
     );
 

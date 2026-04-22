@@ -92,7 +92,9 @@ export default function Home() {
         item.title?.toLowerCase().includes(value.toLowerCase()),
       );
 
-      setFilteredItemsSearch(filtered);
+      const slicedFiltered = filtered.slice(0, 10);
+
+      setFilteredItemsSearch(slicedFiltered);
       setShowDropDown(true);
     }, 300);
 
@@ -101,6 +103,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!search) return;
+    router.push(`/?q=${searchInput}&sort=${sortType}`);
     sortAndFilter(searchInput, sortType, setFilteredItems);
   }, [sortType]);
 
@@ -146,7 +149,7 @@ export default function Home() {
                 {filteredItemsSearch.length == 0 && (
                   <div>📦 No items. Try again.</div>
                 )}
-                {filteredItemsSearch.slice(0, 10).map((item) => (
+                {filteredItemsSearch.map((item) => (
                   <div
                     key={item.id}
                     className="border-t border-b border-gray-300 p-2"

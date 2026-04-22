@@ -29,7 +29,7 @@ export default function Navbar() {
       <div className="fixed w-full z-50">
         <div className="py-4 bg-white shadow-lg caret-transparent">
           <div className="flex justify-between max-w-7xl mx-auto px-4">
-            <div className="text-2xl font-bold text-emerald-600 mt-1">
+            <div className="text-2xl font-bold text-emerald-600 mt-1 bg-primary-600">
               <Link href="/">FREEITEMS.LK</Link>
             </div>
             <div className="flex">
