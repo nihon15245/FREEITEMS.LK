@@ -1,10 +1,10 @@
 "use client";
-import ProtectedRoute from "../components/ProtectedRoute";
-import Navbar from "../components/Navbar";
+import ProtectedRoute from "../components/functions/ProtectedRoute";
+import Navbar from "../components/layouts/Navbar";
 import { ChevronRight, CircleChevronDown, User } from "lucide-react";
 import Link from "next/link";
-import ItemCardProfile from "../components/ItemCardProfile";
-import useFetchItems from "../components/useFetchItems";
+import ItemCardProfile from "../components/layouts/ItemCardProfile";
+import useFetchItems from "../components/functions/useFetchItems";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { SketelonProfileItemCard } from "../components/skeletons/SkeletonProfileItemCard";
@@ -46,13 +46,13 @@ export default function Dashboard() {
       <div className="my-3 px-5 max-w-7xl mx-auto lg:grid lg:grid-cols-2 space-y-5 lg:my-0">
         <div className="lg:m-10">
           <div className="flex items-center gap-3 lg:mb-10">
-            <div className="bg-emerald-600 w-fit p-4 rounded-4xl  shadow-lg shadow-gray-400">
+            <div className="bg-primary-600 w-fit p-4 rounded-4xl  shadow-lg shadow-gray-400">
               <User size={40} color="white" />
             </div>
             <div className="space-y-2 mx-2">
               <h1 className="font-bold">{user?.displayName || "User Name"}</h1>
               <Link
-                className="bg-emerald-600 text-white px-3 py-2 rounded-full shadow-lg shadow-gray-400"
+                className="bg-primary-600 text-white px-3 py-2 rounded-full shadow-lg shadow-gray-400"
                 href={"/"}
               >
                 View Profile
@@ -90,7 +90,7 @@ export default function Dashboard() {
                 ))}
               {!loading && items.length > 2 && !showMore && (
                 <button
-                  className="w-full text-center rounded text-emerald-600 mt-2 cursor-pointer flex justify-center gap-1"
+                  className="w-full text-center rounded text-primary-600 mt-2 cursor-pointer flex justify-center gap-1"
                   onClick={() => setShowMore(true)}
                 >
                   View More... <CircleChevronDown />
@@ -99,24 +99,24 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-        <div className="lg:m-10 lg:bg-gray-100 lg:px-10 lg:py-15 rounded h-fit">
+        <div className="lg:m-10 lg:bg-gray-50 lg:px-10 lg:py-15 rounded h-fit">
           <ul className="lg:space-y-3">
-            <li className="border-b border-emerald-300 py-3">
+            <li className="border-b border-border py-3">
               <Link href={"/dashboard"} className="flex justify-between">
                 <div>Edit My Account</div> <ChevronRight />
               </Link>
             </li>
-            <li className="border-b border-emerald-300 py-4">
+            <li className="border-b border-border py-4">
               <Link href={"/dashboard"} className="flex justify-between">
                 <div>Password And Security</div> <ChevronRight />
               </Link>
             </li>
-            <li className="border-b border-emerald-300 py-4">
+            <li className="border-b border-border py-4">
               <Link href={"/dashboard"} className="flex justify-between">
                 <div>To be Added</div> <ChevronRight />
               </Link>
             </li>
-            <li className="border-b border-emerald-300 py-4">
+            <li className="border-b border-border py-4">
               <Link href={"/dashboard"} className="flex justify-between">
                 <div>To be Added</div> <ChevronRight />
               </Link>

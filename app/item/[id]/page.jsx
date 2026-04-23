@@ -1,9 +1,9 @@
 "use client";
-import ItemCard from "@/app/components/ItemCardHome";
-import Navbar from "@/app/components/Navbar";
+import ItemCard from "@/app/components/layouts/ItemCardHome";
+import Navbar from "@/app/components/layouts/Navbar";
 import SkeletonItemPage from "@/app/components/skeletons/SkeletonItemPage";
-import TimeText from "@/app/components/timeText";
-import useFetchItems from "@/app/components/useFetchItems";
+import TimeText from "@/app/components/functions/timeText";
+import useFetchItems from "@/app/components/functions/useFetchItems";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/firebase/firebase.config";
 import { doc, getDoc } from "firebase/firestore";
@@ -182,7 +182,7 @@ export default function ItemDetails() {
                           <span
                             className={`rounded-full h-2 w-2 ${
                               currentImage === index
-                                ? `bg-emerald-800`
+                                ? `bg-primary-800`
                                 : `bg-white border`
                             }`}
                             key={index}
@@ -266,7 +266,7 @@ export default function ItemDetails() {
                     </p>
                     {item.description && item.description.length > 300 && (
                       <button
-                        className="w-full flex justify-end px-2 text-emerald-700"
+                        className="w-full flex justify-end px-2 text-primary-700"
                         onClick={() =>
                           setShowFullDescription(!showFullDescription)
                         }
@@ -329,12 +329,12 @@ export default function ItemDetails() {
 
                   {user && user.emailVerified && (
                     <div className="grid grid-cols-2 gap-3">
-                      <button className="bg-emerald-700 text-white rounded py-2 font-medium hover:bg-emerald-800">
+                      <button className="bg-primary-700 text-white rounded py-2 font-medium hover:bg-primary-800">
                         Request
                       </button>
 
                       <button
-                        className="border border-emerald-700 text-emerald-700 rounded py-2 font-medium hover:bg-emerald-50"
+                        className="border border-primary-700 text-primary-700 rounded py-2 font-medium hover:bg-primary-50"
                         onClick={() =>
                           (window.location.href = `tel:${item.phone}`)
                         }
@@ -345,14 +345,14 @@ export default function ItemDetails() {
                   )}
                   {user && !user.emailVerified && (
                     <Link href={"/verify-email"}>
-                      <button className="bg-emerald-600 w-full text-white rounded py-2 font-medium hover:bg-emerald-800">
+                      <button className="bg-primary-600 w-full text-white rounded py-2 font-medium hover:bg-primary-800">
                         Verify Email to Request the Item.
                       </button>
                     </Link>
                   )}
                   {!user && (
                     <Link href={"/login"}>
-                      <button className="bg-emerald-500 w-full text-white rounded py-2 font-medium hover:bg-emerald-800">
+                      <button className="bg-primary-500 w-full text-white rounded py-2 font-medium hover:bg-primary-800">
                         Login to Request the Item.
                       </button>
                     </Link>
@@ -365,7 +365,7 @@ export default function ItemDetails() {
                 <h2 className="text-lg font-medium mb-3">Related Items</h2>
                 {relatedLoading && (
                   <div className="flex justify-center py-10">
-                    <div className="animate-spin h-6 w-6 border-2 border-emerald-700 border-t-transparent rounded-full"></div>
+                    <div className="animate-spin h-6 w-6 border-2 border-primary-700 border-t-transparent rounded-full"></div>
                   </div>
                 )}
                 {!relatedLoading && relatedItems.length === 0 && (

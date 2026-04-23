@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
-import TimeText from "./timeText";
+import TimeText from "../functions/timeText";
 import { Edit, Trash2 } from "lucide-react";
 import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db, storage } from "@/firebase/firebase.config";
@@ -105,13 +105,13 @@ export default function ItemCardProfile({
       <div className="grid grid-cols-2 mt-5 space-x-1">
         <Link
           href={`/post?id=${item.id}`}
-          className="border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300"
+          className="border border-primary-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300"
         >
           Edit
           <Edit className="mx-2 my-auto" size={20} />
         </Link>
         <button
-          className="border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300 cursor-pointer"
+          className="border border-primary-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300 cursor-pointer"
           onClick={handleDeletingModalOpen}
         >
           Delete
@@ -120,7 +120,7 @@ export default function ItemCardProfile({
       </div>
       <button
         onClick={handleUpdateStatusModalOpen}
-        className="w-full border border-emerald-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300 bg-emerald-100 cursor-pointer"
+        className="w-full border border-primary-600 rounded p-2 flex justify-center shadow-lg shadow-gray-300 bg-primary-100 cursor-pointer"
       >
         Update Status
       </button>
@@ -145,7 +145,7 @@ export default function ItemCardProfile({
 
             <div className="flex justify-end gap-2">
               <button
-                className="px-3 py-1 border rounded bg-emerald-600 text-white disabled:opacity-40 cursor-pointer"
+                className="px-3 py-1 border rounded bg-primary-600 text-white disabled:opacity-40 cursor-pointer"
                 onClick={() => handleUpdateStatus()}
                 disabled={isUpdatingStatus}
               >

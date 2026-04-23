@@ -1,14 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary-50: "#f0fdfa";
-  --color-primary-100: "#ccfbf1";
-  --color-primary-200: "#99f6e4";
-  --color-primary-300: "#5eead4";
-  --color-primary-400: "#2dd4bf";
-  --color-primary-500: "#14b8a6";
-  --color-primary-600: "#0d9488";
-  --color-primary-700: "#0f766e";
+  --color-primary-50: #f0f7ff;
+  --color-primary-100: #d9eaff;
+  --color-primary-200: #b3d4ff;
+  --color-primary-300: #80b8ff;
+  --color-primary-400: #4d9bff;
+  --color-primary-500: #1a7fff;
+  --color-primary-600: #0066e6;
+  --color-primary-700: #0052b4;
+  --color-primary-800: #003d80;
+  --color-primary-900: #00264d;
+
+  /* Neutral (UI base) */
+  --color-bg: #ffffff;
+  --color-bg-soft: #f9fafb;
+  --color-text: #111827;
+  --color-text-muted: #6b7280;
+  --color-border: #e5e7eb;
+
+  /* Accent (optional highlight) */
+  --color-accent: #22c55e;
+
+  /* Danger (for errors) */
+  --color-danger: #ef4444;
 }
 
 .hide-scrollbar {

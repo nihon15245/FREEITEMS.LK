@@ -29,7 +29,7 @@ export default function Navbar() {
       <div className="fixed w-full z-50">
         <div className="py-4 bg-white shadow-lg caret-transparent">
           <div className="flex justify-between max-w-7xl mx-auto px-4">
-            <div className="text-2xl font-bold text-emerald-600 mt-1 bg-primary-600">
+            <div className="text-2xl font-bold text-primary-600 mt-1">
               <Link href="/">FREEITEMS.LK</Link>
             </div>
             <div className="flex">
@@ -75,7 +75,7 @@ export default function Navbar() {
               )}
               <Link
                 href="/dashboard"
-                className="bg-emerald-600 p-2 rounded-full hidden md:block"
+                className="bg-primary-600 p-2 rounded-full hidden md:block"
               >
                 <UserRound color="white" />
               </Link>
@@ -83,7 +83,7 @@ export default function Navbar() {
                 aria-label="Toggle menu"
                 aria-expanded={showMenu}
                 onClick={() => setShowMenu(!showMenu)}
-                className="bg-emerald-600 p-2 rounded-full cursor-pointer md:hidden"
+                className="bg-primary-600 p-2 rounded-full cursor-pointer md:hidden"
               >
                 <Menu color="white" />
               </button>
@@ -97,7 +97,7 @@ export default function Navbar() {
           />
         )}
         <div
-          className={`md:hidden fixed top-0 left-0 w-3/4 h-screen z-50 bg-emerald-600 transform transition-transform duration-300 ${showMenu ? "translate-x-0" : "-translate-x-1000"} `}
+          className={`md:hidden fixed top-0 left-0 w-3/4 h-screen z-50 bg-primary-600 transform transition-transform duration-300 ${showMenu ? "translate-x-0" : "-translate-x-1000"} `}
           aria-hidden={!showMenu}
         >
           <div className="text-2xl font-bold text-yellow-400 mt-5 mx-5 flex justify-between">

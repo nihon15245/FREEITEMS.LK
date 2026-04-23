@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import ProtectedRoute from "../components/ProtectedRoute";
-import Navbar from "../components/Navbar";
+import ProtectedRoute from "../components/functions/ProtectedRoute";
+import Navbar from "../components/layouts/Navbar";
 import Image from "next/image";
 import { citiesByDistrictList } from "../data/location";
 import {
@@ -114,6 +114,7 @@ export default function Post() {
       }
     };
     fetchItem();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   // handle input changes
@@ -374,7 +375,7 @@ export default function Post() {
                   id="category"
                   value={formData.category}
                   onChange={handleChange}
-                  className="text-center border-emerald-600 border-2 px-2 py-2 ml-5"
+                  className="text-center border-primary-600 border-2 px-2 py-2 ml-5"
                   required
                 >
                   <option defaultValue={true} hidden>
@@ -387,7 +388,7 @@ export default function Post() {
                   ))}
                 </select>
                 {error.category && (
-                  <p className="text-sm text-red-500 ml-5">{error.category}</p>
+                  <p className="text-sm text-danger ml-5">{error.category}</p>
                 )}
               </div>
             </div>
@@ -398,7 +399,7 @@ export default function Post() {
                 <select
                   name="district"
                   id="district"
-                  className="text-center border-emerald-600 border-2 w-8/12 md:w-lg px-5 py-2"
+                  className="text-center border-primary-600 border-2 w-8/12 md:w-lg px-5 py-2"
                   value={formData.district}
                   onChange={handleChange}
                 >
@@ -413,7 +414,7 @@ export default function Post() {
                 </select>
               </div>
               {error.district && (
-                <p className="flex justify-end text-sm text-red-500 ml-5">
+                <p className="flex justify-end text-sm text-danger ml-5">
                   {error.district}
                 </p>
               )}
@@ -422,7 +423,7 @@ export default function Post() {
                 <select
                   name="city"
                   id="city"
-                  className="text-center border-emerald-600 border-2 w-8/12 md:w-lg px-5 py-2"
+                  className="text-center border-primary-600 border-2 w-8/12 md:w-lg px-5 py-2"
                   value={formData.city}
                   onChange={handleChange}
                   disabled={!formData.district}
@@ -442,7 +443,7 @@ export default function Post() {
                 </select>
               </div>
               {error.city && (
-                <p className="flex justify-end text-sm text-red-500 ml-5">
+                <p className="flex justify-end text-sm text-danger ml-5">
                   {error.city}
                 </p>
               )}
@@ -456,7 +457,7 @@ export default function Post() {
                   id="condition"
                   value={formData.condition}
                   onChange={handleChange}
-                  className="text-center border-emerald-600 border-2 md:w-lg px-5 py-2"
+                  className="text-center border-primary-600 border-2 md:w-lg px-5 py-2"
                 >
                   <option defaultValue={true} hidden>
                     Select Condition
@@ -469,7 +470,7 @@ export default function Post() {
                 </select>
               </div>
               {error.condition && (
-                <p className="flex justify-end text-sm text-red-500 ml-5">
+                <p className="flex justify-end text-sm text-danger ml-5">
                   {error.condition}
                 </p>
               )}
@@ -479,11 +480,11 @@ export default function Post() {
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
-                className={`mb-0 block w-full py-1 px-2 text-gray-700 sm:py-2 border-2 ${error.title ? `border-red-600` : `border-emerald-600`}`}
+                className={`mb-0 block w-full py-1 px-2 text-gray-700 sm:py-2 border-2 ${error.title ? `border-danger` : `border-primary-600`}`}
                 placeholder={error.title ? error.title : "Make it shorter."}
               />
               {error.title ? (
-                <p className="text-sm text-red-500">{error.title}</p>
+                <p className="text-sm text-danger">{error.title}</p>
               ) : (
                 <div className=""></div>
               )}
@@ -494,11 +495,11 @@ export default function Post() {
                   name="brand"
                   value={formData.brand}
                   onChange={handleChange}
-                  className={`mb-0 block w-full py-1 px-2 text-gray-700 sm:py-2 border-2 ${error.brand ? `border-red-600` : `border-emerald-600`}`}
+                  className={`mb-0 block w-full py-1 px-2 text-gray-700 sm:py-2 border-2 ${error.brand ? `border-danger` : `border-primary-600`}`}
                   placeholder="Brand of the item if available."
                 />
                 {error.brand ? (
-                  <p className="text-sm text-red-500">{error.brand}</p>
+                  <p className="text-sm text-danger">{error.brand}</p>
                 ) : (
                   <div className=""></div>
                 )}
@@ -508,11 +509,11 @@ export default function Post() {
                   name="model"
                   value={formData.model}
                   onChange={handleChange}
-                  className={`mb-0 block w-full py-1 px-2 text-gray-700 sm:py-2 border-2 ${error.model ? `border-red-600` : `border-emerald-600`}`}
+                  className={`mb-0 block w-full py-1 px-2 text-gray-700 sm:py-2 border-2 ${error.model ? `border-danger` : `border-primary-600`}`}
                   placeholder="Model of the item if available."
                 />
                 {error.model ? (
-                  <p className="text-sm text-red-500">{error.model}</p>
+                  <p className="text-sm text-danger">{error.model}</p>
                 ) : (
                   <div className=""></div>
                 )}
@@ -523,7 +524,7 @@ export default function Post() {
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                className={`mb-0 block border-2 w-full py-1 px-2 text-gray-700 ${error.description ? `border-red-500` : `border-emerald-600`}`}
+                className={`mb-0 block border-2 w-full py-1 px-2 text-gray-700 ${error.description ? `border-danger` : `border-primary-600`}`}
                 rows="10"
                 placeholder={
                   error.description
@@ -532,7 +533,7 @@ export default function Post() {
                 }
               />
               {error.description ? (
-                <p className="text-sm text-red-500">{error.description}</p>
+                <p className="text-sm text-danger">{error.description}</p>
               ) : (
                 <div className=""></div>
               )}
@@ -548,10 +549,10 @@ export default function Post() {
                   multiple
                   accept="image/*"
                   onChange={(e) => handleImage(e)}
-                  className="block w-full border-2 border-emerald-600 p-2"
+                  className="block w-full border-2 border-primary-600 p-2"
                 />
                 {error.images && (
-                  <p className="text-sm text-red-500">{error.images}</p>
+                  <p className="text-sm text-danger">{error.images}</p>
                 )}
               </div>
               {images.length > 0 && (
@@ -579,7 +580,7 @@ export default function Post() {
                             prev.filter((_, i) => i !== index),
                           );
                         }}
-                        className="absolute top-1 right-1 bg-red-500 text-white px-2 py-1 text-xs rounded cursor-pointer"
+                        className="absolute top-1 right-1 bg-danger text-white px-2 py-1 text-xs rounded cursor-pointer"
                       >
                         delete
                       </button>
@@ -600,12 +601,12 @@ export default function Post() {
                   handleChange({ target: { name: "phone", value } });
                 }}
                 maxLength="10"
-                className={`mb-0 block border-2 w-full py-1 px-2 text-gray-700 sm:py-2 ${error.phone ? `border-red-600` : `border-emerald-600`}`}
+                className={`mb-0 block border-2 w-full py-1 px-2 text-gray-700 sm:py-2 ${error.phone ? `border-danger` : `border-primary-600`}`}
                 placeholder="Please add a active number."
               />
 
               {error.phone ? (
-                <p className="text-sm text-red-500">{error.phone}</p>
+                <p className="text-sm text-danger">{error.phone}</p>
               ) : (
                 <div className=""></div>
               )}
@@ -623,18 +624,18 @@ export default function Post() {
                   <span className="text-blue-500">Terms & Conditions</span>.
                 </label>
                 {error.checkbox && (
-                  <p className="flex justify-start text-sm text-red-500">
+                  <p className="flex justify-start text-sm text-danger">
                     {error.checkbox}
                   </p>
                 )}
                 {error.submit && (
-                  <p className="flex justify-center text-sm text-red-500">
+                  <p className="flex justify-center text-sm text-danger">
                     {error.submit}
                   </p>
                 )}
                 <button
                   type="submit"
-                  className="block sm:w-3xs w-full mt-3  bg-emerald-600 text-white py-2 mx-auto cursor-pointer disabled:cursor-not-allowed"
+                  className="block sm:w-3xs w-full mt-3  bg-primary-600 text-white py-2 mx-auto cursor-pointer disabled:cursor-not-allowed"
                   disabled={loading}
                 >
                   {loading

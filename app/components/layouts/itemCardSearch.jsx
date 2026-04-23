@@ -1,5 +1,5 @@
 import React from "react";
-import TimeText from "./timeText";
+import TimeText from "../functions/timeText";
 import Link from "next/link";
 import Image from "next/image";
 import { User } from "lucide-react";

@@ -109,9 +109,9 @@ export default function Register() {
   };
 
   return (
-    <div className="bg-gray-200 w-full min-h-screen flex sm:items-center justify-center px-4">
+    <div className="bg-gray-100 w-full min-h-screen flex pt-3 sm:pt-0 sm:items-center justify-center">
       <div className="w-full max-w-lg">
-        <h2 className="bg-white py-3 px-8 rounded-t-xl text-emerald-500 text-3xl font-bold">
+        <h2 className="bg-white py-3 px-8 rounded-t-xl text-primary-500 text-3xl font-bold">
           <Link href="/">FREEITEMS.LK</Link>
         </h2>
         <form className="px-8 pb-6 pt-4 bg-white rounded-b-xl text-black">
@@ -129,7 +129,7 @@ export default function Register() {
               name="name"
               required
               autoComplete="name"
-              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-70"
+              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:opacity-70"
               placeholder="Alice Cooper"
               disabled={isSubmitted}
               value={name}
@@ -142,7 +142,7 @@ export default function Register() {
               name="email"
               required
               autoComplete="email"
-              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-70"
+              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:opacity-70"
               placeholder="someone@gmail.com"
               disabled={isSubmitted}
               value={email}
@@ -155,7 +155,7 @@ export default function Register() {
               name="password"
               required
               autoComplete="new-password"
-              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-70"
+              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:opacity-70"
               placeholder="******"
               disabled={isSubmitted}
               value={password}
@@ -166,16 +166,14 @@ export default function Register() {
               <div className="small mt-2">
                 <p
                   className={
-                    passwordRule.minLength ? "text-green-500" : "text-red-500"
+                    passwordRule.minLength ? "text-green-500" : "text-danger"
                   }
                 >
                   {passwordRule.minLength ? "✓" : "✗"} Minimum 8 characters
                 </p>
                 <p
                   className={
-                    passwordRule.hasUppercase
-                      ? "text-green-500"
-                      : "text-red-500"
+                    passwordRule.hasUppercase ? "text-green-500" : "text-danger"
                   }
                 >
                   {passwordRule.hasUppercase ? "✓" : "✗"} At least one uppercase
@@ -183,14 +181,14 @@ export default function Register() {
                 </p>
                 <p
                   className={
-                    passwordRule.hasNumber ? "text-green-500" : "text-red-500"
+                    passwordRule.hasNumber ? "text-green-500" : "text-danger"
                   }
                 >
                   {passwordRule.hasNumber ? "✓" : "✗"} At least one number
                 </p>
                 <p
                   className={
-                    passwordRule.hasSpecial ? "text-green-500" : "text-red-500"
+                    passwordRule.hasSpecial ? "text-green-500" : "text-danger"
                   }
                 >
                   {passwordRule.hasSpecial ? "✓" : "✗"} At least one special
@@ -206,18 +204,18 @@ export default function Register() {
               name="confirmPassword"
               required
               autoComplete="new-password"
-              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-70"
+              className="block border-gray-200 border-2 w-full p-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 disabled:opacity-70"
               placeholder="******"
               disabled={isSubmitted}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
             {error && (
-              <p className="text-red-500 text-sm text-center">{error}</p>
+              <p className="text-danger text-sm text-center">{error}</p>
             )}
             <button
               type="submit"
-              className="w-full py-3 text-white bg-emerald-600 rounded-xl block cursor-pointer hover:bg-emerald-700 transition disabled:opacity-70"
+              className="w-full py-3 text-white bg-primary-600 rounded-xl block cursor-pointer hover:bg-primary-700 transition disabled:opacity-70"
               disabled={isSubmitted}
               onClick={handleRegister}
             >

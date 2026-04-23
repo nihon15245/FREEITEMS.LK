@@ -62,12 +62,12 @@ export default function VerifyEmail() {
   return (
     <div className="bg-gray-200 w-full min-h-screen flex pt-3 sm:pt-0 sm:items-center justify-center">
       <div className="w-full max-w-lg">
-        <h1 className="bg-white text-3xl font-bold py-5 px-6 text-emerald-600 rounded-t-xl">
+        <h1 className="bg-white text-3xl font-bold py-5 px-6 text-primary-600 rounded-t-xl">
           <Link href="/">FREEITEMS.LK</Link>
           <div className="border-b-2 border-gray-200 pt-2"></div>
         </h1>
         <div className="bg-white px-6 rounded-b-xl w-full pb-10">
-          <div className="bg-emerald-100 p-5 text-center text-gray-600">
+          <div className="bg-primary-100 p-5 text-center text-gray-600">
             <p className="text-xl">THANKS FOR SIGNING UP!</p>
             <p className="text-sm">Verify your email address.</p>
           </div>
@@ -83,12 +83,12 @@ export default function VerifyEmail() {
           >
             Send verification email again.
           </button>
-          {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+          {error && <p className="text-danger text-sm text-center">{error}</p>}
           {succes && (
             <p className="text-green-700 text-sm text-center">{succes}</p>
           )}
           <button
-            className="bg-emerald-600 w-full px-5 py-3 text-white rounded-sm cursor-pointer hover:bg-emerald-700"
+            className="bg-primary-600 w-full px-5 py-3 text-white rounded-sm cursor-pointer hover:bg-primary-700"
             onClick={handleCheckVerification}
           >
             {isLoadind ? "Checking..." : "Already verified?"}

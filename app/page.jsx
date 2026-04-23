@@ -1,16 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
-import ItemCard from "./components/ItemCardHome";
-import Navbar from "./components/Navbar";
+import ItemCard from "./components/layouts/ItemCardHome";
+import Navbar from "./components/layouts/Navbar";
 import "lucide-react";
-import useFetchItems from "./components/useFetchItems";
+import useFetchItems from "./components/functions/useFetchItems";
 import { collection, getDocs, orderBy, query, where } from "firebase/firestore";
 import SkeletonHomePage from "./components/skeletons/SkeletonHomePage";
 import { useRouter, useSearchParams } from "next/navigation";
-import ItemCardSearch from "./components/itemCardSearch";
-import { Filter, Search, SlidersHorizontal } from "lucide-react";
+import ItemCardSearch from "./components/layouts/itemCardSearch";
+import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
 import { db } from "@/firebase/firebase.config";
-import sortAndFilter from "./components/sortAndFilter";
+import sortAndFilter from "./components/functions/sortAndFilter";
 
 export default function Home() {
   // assign
@@ -71,6 +71,8 @@ export default function Home() {
         sortAndFilter(value, sortParam, setFilteredItems);
       } else {
         setSearch(false);
+        setSearchInput("");
+        setFilteredItems([]);
       }
     };
     fetchBackSearch();
@@ -105,6 +107,7 @@ export default function Home() {
     if (!search) return;
     router.push(`/?q=${searchInput}&sort=${sortType}`);
     sortAndFilter(searchInput, sortType, setFilteredItems);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sortType]);
 
   error && console.log(error);
@@ -113,7 +116,7 @@ export default function Home() {
     <div>
       <Navbar />
       <div className="max-w-7xl mx-auto bg-white sm:px-4 pb-1">
-        <div className="max-w-7xl mx-auto px-3 bg-emerald-100 py-3 mb-2">
+        <div className="max-w-7xl mx-auto px-3 bg-primary-100 py-3 mb-2">
           <div className="relative w-full">
             <input
               type="text"
@@ -140,10 +143,20 @@ export default function Home() {
               }}
               className="border rounded-full py-3 pl-5 w-full bg-white"
             />
-            <Search
-              className="absolute right-1 top-1/2 -translate-y-1/2 text-emerald-600 w-11 h-11 bg-emerald-200 p-2 rounded-full border-2"
-              onClick={() => handleSearch(searchInput)}
-            />
+            <div className="absolute flex right-1 top-1/2 -translate-y-1/2 gap-2">
+              {searchInput && searchInput !== "" && (
+                <X
+                  className="w-6 h-6 m-auto p-1 bg-gray-400 cursor-pointer text-white rounded-full"
+                  onClick={() => {
+                    setSearchInput("");
+                  }}
+                />
+              )}
+              <Search
+                className="text-primary-600 w-11 h-11 bg-primary-200 p-2 rounded-full border-2"
+                onClick={() => handleSearch(searchInput)}
+              />
+            </div>
             {showDropDown && (
               <div className="w-full h-fit bg-white absolute z-40 rounded shadow-md shadow-gray-600 mt-2 p-5">
                 {filteredItemsSearch.length == 0 && (
@@ -196,7 +209,7 @@ export default function Home() {
         {loading && <SkeletonHomePage />}
         {!loading &&
           (!search ? items.length === 0 : filteredItems.length === 0) && (
-            <div className="flex flex-col items-center justify-center py-20 text-center bg-emerald-50 m-5 rounded">
+            <div className="flex flex-col items-center justify-center py-20 text-center bg-primary-50 m-5 rounded">
               <div className="text-5xl mb-4">📦</div>
               {!search && (
                 <div>
