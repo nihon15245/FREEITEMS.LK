@@ -10,11 +10,18 @@ import { useAuth } from "@/context/AuthContext";
 import { SketelonProfileItemCard } from "../components/skeletons/SkeletonProfileItemCard";
 
 export default function Dashboard() {
+  // auth
+  const { user, loading: authLoading } = useAuth();
+
+  // stores
   const [items, setItems] = useState([]);
+
+  // declaration
   const [loading, setLoading] = useState(true);
   const [showMore, setShowMore] = useState(false);
+
+  // error
   const [error, setError] = useState("");
-  const { user, loading: authLoading } = useAuth();
 
   useFetchItems(
     setItems,
@@ -39,6 +46,8 @@ export default function Dashboard() {
   const handleDeleteItem = (id) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
+
+  console.log(error);
 
   return (
     <ProtectedRoute>

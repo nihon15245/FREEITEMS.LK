@@ -13,12 +13,17 @@ export default function ItemCardProfile({
   handleUpdateItem,
   handleDeleteItem: handleDeleteItemRemoveUX,
 }) {
+  // func
   const timeText = TimeText(item);
+
+  // declaration
   const [showUpdateStatusModal, setShowUpdateStatusModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState(item.status);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isDeletingItem, setIsDeletingItem] = useState(false);
+
+  // error
   const [error, setError] = useState({});
 
   const handleUpdateStatusModalOpen = () => {
