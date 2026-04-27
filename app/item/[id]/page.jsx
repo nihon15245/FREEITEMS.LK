@@ -19,6 +19,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import SkeletonImage from "@/app/components/skeletons/SkeletonImage";
 
 export default function ItemDetails() {
   // Hooks
@@ -40,6 +41,7 @@ export default function ItemDetails() {
   const [currentImage, setCurrentImage] = useState(0);
   const [imageShow, setImageShow] = useState(false);
   const [showFullDescription, setShowFullDescription] = useState(false);
+  const [showImageSkeleton, setShowImageSkeleton] = useState({});
 
   // Error state
   const [error, setError] = useState("");
@@ -78,11 +80,11 @@ export default function ItemDetails() {
     router.back();
   }, [router]);
 
-  // 🔹 Derived values
+  //  Derived values
   const timeText = TimeText(item);
   const category = item?.category;
 
-  // 🔹 Fetch related items
+  //  Fetch related items
   useFetchItems(
     setRelatedItems,
     setRelatedLoading,
@@ -148,16 +150,30 @@ export default function ItemDetails() {
                           className="relative min-w-full h-60 sm:h-100 snap-center"
                           key={index}
                         >
+                          {showImageSkeleton[`main-${index}`] !== false && (
+                            <SkeletonImage />
+                          )}
+
                           <Image
                             src={img}
                             alt={`${item.title} Image ${index + 1}`}
-                            className="w-full h-full object-cover rounded cursor-pointer"
+                            className={`w-full h-full object-contain rounded cursor-pointer transition-opacity duration-300 ${
+                              showImageSkeleton[`main-${index}`] === false
+                                ? "opacity-100"
+                                : "opacity-0"
+                            }`}
                             width={100}
                             height={100}
                             loading={index === 0 ? "eager" : "lazy"}
                             onClick={() => {
                               setCurrentImage(index);
                               setImageShow(true);
+                            }}
+                            onLoad={() => {
+                              setShowImageSkeleton((prev) => ({
+                                ...prev,
+                                [`main-${index}`]: false,
+                              }));
                             }}
                             sizes="(max-width: 640px) 100vw, 700px"
                           />
@@ -191,19 +207,34 @@ export default function ItemDetails() {
                       </div>
                       <div className="justify-center gap-2 mt-2 hidden md:flex overflow-x-auto">
                         {item.images.map((img, index) => (
-                          <Image
-                            key={index}
-                            src={img}
-                            alt={`${item.title} Image ${index + 1}`}
-                            className="w-20 h-20 object-cover rounded cursor-pointer"
-                            width={100}
-                            height={100}
-                            loading={index === 0 ? "eager" : "lazy"}
-                            onClick={() => {
-                              handleMediumImageClicks(index);
-                            }}
-                            sizes="(max-width: 640px) 100vw, 50px"
-                          />
+                          <div key={index} className="relative">
+                            {showImageSkeleton[`thumb-${index}`] !== false && (
+                              <SkeletonImage />
+                            )}
+
+                            <Image
+                              src={img}
+                              alt={`${item.title} Image ${index + 1}`}
+                              className={`w-20 h-20 object-cover rounded cursor-pointer transition-opacity duration-300 ${
+                                showImageSkeleton[`thumb-${index}`] === false
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              }`}
+                              width={100}
+                              height={100}
+                              loading={index === 0 ? "eager" : "lazy"}
+                              onClick={() => {
+                                handleMediumImageClicks(index);
+                              }}
+                              onLoad={() => {
+                                setShowImageSkeleton((prev) => ({
+                                  ...prev,
+                                  [`thumb-${index}`]: false,
+                                }));
+                              }}
+                              sizes="(max-width: 640px) 100vw, 50px"
+                            />
+                          </div>
                         ))}
                       </div>
                       <div
@@ -402,15 +433,30 @@ export default function ItemDetails() {
           >
             {item.images.map((img, index) => (
               <div
-                className="min-w-full h-full flex items-center justify-center snap-center"
+                className="min-w-full h-full flex items-center justify-center snap-center relative  "
                 key={index}
               >
+                {showImageSkeleton[`full-${index}`] !== false && (
+                  <SkeletonImage />
+                )}
+
                 <Image
                   src={img}
                   alt={`${item.title} image ${index + 1}`}
                   width={1200}
                   height={1200}
-                  className="max-h-full max-w-full object-contain"
+                  className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${
+                    showImageSkeleton[`full-${index}`] === false
+                      ? "opacity-100"
+                      : "opacity-0"
+                  }`}
+                  style={{ width: "auto", height: "auto" }}
+                  onLoad={() => {
+                    setShowImageSkeleton((prev) => ({
+                      ...prev,
+                      [`full-${index}`]: false,
+                    }));
+                  }}
                 />
               </div>
             ))}

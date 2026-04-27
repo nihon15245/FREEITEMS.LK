@@ -7,6 +7,7 @@ import { Edit, Trash2 } from "lucide-react";
 import { deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { db, storage } from "@/firebase/firebase.config";
 import { deleteObject, ref } from "firebase/storage";
+import SkeletonImage from "../skeletons/SkeletonImage";
 
 export default function ItemCardProfile({
   item,
@@ -22,6 +23,7 @@ export default function ItemCardProfile({
   const [selectedStatus, setSelectedStatus] = useState(item.status);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isDeletingItem, setIsDeletingItem] = useState(false);
+  const [showImageskelaton, setShowImageSkelaton] = useState({});
 
   // error
   const [error, setError] = useState({});
@@ -90,13 +92,20 @@ export default function ItemCardProfile({
       <Link href={`/item/${item.id}`}>
         <div className="flex gap-4">
           <div className="relative w-25 h-25 shrink-0">
+            {showImageskelaton[item.id] !== false && <SkeletonImage />}
             <Image
               src={item.images?.[0] || "/placeholder.jpg"}
               alt={item.title}
               loading="eager"
               fill
-              className="rounded object-cover"
+              className={`rounded object-cover ${showImageskelaton[item.id] == false ? "opacity-100" : "opacity-0"}`}
               sizes="(max-width: 40px) 50vw, (max-width: 40px) 33vw, (max-width: 40px) 25vw, 20vw"
+              onLoad={() => {
+                setShowImageSkelaton((prev) => ({
+                  ...prev,
+                  [item.id]: false,
+                }));
+              }}
             />
           </div>
           <div>
