@@ -4,18 +4,18 @@ import ItemCard from "./components/layouts/ItemCardHome";
 import Navbar from "./components/layouts/Navbar";
 import "lucide-react";
 import useFetchItems from "./components/functions/useFetchItems";
-import { collection, getDocs, orderBy, query, where } from "firebase/firestore";
 import SkeletonHomePage from "./components/skeletons/SkeletonHomePage";
 import { useRouter, useSearchParams } from "next/navigation";
 import ItemCardSearch from "./components/layouts/itemCardSearch";
-import { Filter, Search, SlidersHorizontal, X } from "lucide-react";
-import { db } from "@/firebase/firebase.config";
+import { Search, X } from "lucide-react";
 import sortAndFilter from "./components/functions/sortAndFilter";
+import { OtherData } from "./data/otherData";
 
 export default function Home() {
   // assign
   const router = useRouter();
   const searchParams = useSearchParams();
+  const categories = OtherData.categories;
 
   // declair
   const [items, setItems] = useState([]);
@@ -28,7 +28,9 @@ export default function Home() {
   const [showDropDown, setShowDropDown] = useState(false);
   const searchedQuery = searchParams.get("q") || "";
   const sortParam = searchParams.get("sort") || "";
+  const catParam = searchParams.get("category");
   const [sortType, setSortType] = useState("best");
+  const [category, setCategory] = useState("none");
 
   useFetchItems(
     setItems,
@@ -42,20 +44,25 @@ export default function Home() {
     setError,
   );
 
+  // run sort and filter
+  const runSortAndFilter = async function (searchInput, sort, category) {
+    const result = await sortAndFilter(searchInput, sort, category);
+    setFilteredItems(result);
+  };
+
   const handleSearch = async (valueParam) => {
-    router.push(`/?q=${valueParam}&sort=${sortType}`);
+    setCategory("none");
+    setSortType("best");
     setShowDropDown(false);
     const value = valueParam;
     const isSearching = value.trim() !== "";
     setSearch(isSearching);
+    setSearchInput(value);
 
     if (!isSearching) {
       setFilteredItems([]);
       return;
     }
-
-    // sort
-    sortAndFilter(value, sortType || "best", setFilteredItems);
   };
 
   // fetch back
@@ -66,9 +73,9 @@ export default function Home() {
         const value = searchedQuery;
         setSearch(true);
         setSortType(sortParam || "best");
+        setCategory(catParam || "none");
 
-        // sort
-        sortAndFilter(value, sortParam, setFilteredItems);
+        runSortAndFilter(value, sortParam || "best", catParam || "none");
       } else {
         setSearch(false);
         setSearchInput("");
@@ -76,7 +83,7 @@ export default function Home() {
       }
     };
     fetchBackSearch();
-  }, [searchedQuery, sortParam]);
+  }, [searchedQuery, sortParam, catParam]);
 
   // debounced search suggestion
   useEffect(() => {
@@ -105,10 +112,13 @@ export default function Home() {
 
   useEffect(() => {
     if (!search) return;
-    router.push(`/?q=${searchInput}&sort=${sortType}`);
-    sortAndFilter(searchInput, sortType, setFilteredItems);
+    const applySortAndFilter = async () => {
+      router.push(`/?q=${searchInput}&sort=${sortType}&category=${category}`);
+      runSortAndFilter(searchInput, sortType || "best", category);
+    };
+    applySortAndFilter();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortType]);
+  }, [sortType, category, searchInput, search]);
 
   error && console.log(error);
 
@@ -132,6 +142,8 @@ export default function Home() {
                   setFilteredItems([]);
                   setSearch(false);
                   router.push(`/`);
+                  setCategory("none");
+                  setSortType("best");
                   return;
                 }
               }}
@@ -192,17 +204,26 @@ export default function Home() {
               </select>
               <select
                 className="text-center border-2 border-gray-300 p-1 rounded-full text-gray-600 bg-white"
-                defaultValue="category"
+                value={category}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setCategory(value);
+                }}
               >
-                <option value="category" className="text-center">
-                  Category
+                <option value="none" className="text-center">
+                  Categories
+                </option>
+                {categories.map((item) => (
+                  <option key={item} value={item} className="text-center">
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <select className="flex border-2 border-gray-300 p-1 rounded-full text-gray-600 bg-white">
+                <option value="none" className="text-center">
+                  Location
                 </option>
               </select>
-              <button className="flex border-2 border-gray-300 justify-center p-1 rounded-full text-gray-600 bg-white">
-                <div className="flex gap-1">
-                  <SlidersHorizontal /> Filter
-                </div>
-              </button>
             </div>
           )}
         </div>

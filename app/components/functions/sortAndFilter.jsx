@@ -1,18 +1,24 @@
 import { db } from "@/firebase/firebase.config";
 import { collection, getDocs, orderBy, query, where } from "firebase/firestore";
 
-export default async function sortAndFilter(value, sortType, setFilteredItems) {
+export default async function sortAndFilter(value, sortType, category) {
   const lowercaseSearchTitle = value.toLowerCase();
   const wordsInLowercaseSearchTitle = lowercaseSearchTitle.split(" ");
 
   try {
-    const q = query(
+    let constraints = [
       collection(db, "items"),
       where("searchableTitle", ">=", wordsInLowercaseSearchTitle[0]),
       where("searchableTitle", "<=", wordsInLowercaseSearchTitle[0] + "\uf8ff"),
       orderBy("searchableTitle"),
       orderBy("createdAt", "desc"),
-    );
+    ];
+    // category filtering
+    if (category && category !== "none") {
+      constraints.push(where("category", "==", category));
+    }
+
+    const q = query(collection(db, "items"), ...constraints);
 
     const snapshot = await getDocs(q);
     const filteredItemsArray = snapshot.docs.map((item) => ({
@@ -60,7 +66,7 @@ export default async function sortAndFilter(value, sortType, setFilteredItems) {
       });
     }
 
-    setFilteredItems(reFilteredItemsArray);
+    return reFilteredItemsArray;
   } catch (err) {
     console.log(err);
   }

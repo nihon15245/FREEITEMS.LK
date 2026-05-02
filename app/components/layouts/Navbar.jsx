@@ -97,10 +97,10 @@ export default function Navbar() {
           />
         )}
         <div
-          className={`md:hidden fixed top-0 left-0 w-3/4 h-screen z-50 bg-primary-600 transform transition-transform duration-300 ${showMenu ? "translate-x-0" : "-translate-x-1000"} `}
+          className={`md:hidden fixed top-0 left-0 w-3/4 h-screen z-50 bg-gray-200 transform transition-transform duration-300 border border-blue-500 ${showMenu ? "translate-x-0" : "-translate-x-1000"} `}
           aria-hidden={!showMenu}
         >
-          <div className="text-2xl font-bold text-yellow-400 mt-5 mx-5 flex justify-between">
+          <div className="text-2xl font-bold text-primary-500 mt-5 mx-5 flex justify-between">
             <Link href="/">FREEITEMS.LK</Link>
             <button
               className="cursor-pointer"
@@ -109,7 +109,7 @@ export default function Navbar() {
               <X size="35" />
             </button>
           </div>
-          <div className="flex flex-col mt-3 text-white text-lg">
+          <div className="flex flex-col mt-3 text-lg text-text">
             {!user ? (
               <>
                 <Link
