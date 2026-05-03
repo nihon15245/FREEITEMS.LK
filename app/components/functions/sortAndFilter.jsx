@@ -1,13 +1,22 @@
 import { db } from "@/firebase/firebase.config";
 import { collection, getDocs, orderBy, query, where } from "firebase/firestore";
 
-export default async function sortAndFilter(value, sortType, category) {
+export default async function sortAndFilter(
+  value,
+  sortType,
+  category,
+  district,
+  selectedCities,
+) {
+  if (!value || value.trim() === "") {
+    return [];
+  }
+
   const lowercaseSearchTitle = value.toLowerCase();
   const wordsInLowercaseSearchTitle = lowercaseSearchTitle.split(" ");
 
   try {
     let constraints = [
-      collection(db, "items"),
       where("searchableTitle", ">=", wordsInLowercaseSearchTitle[0]),
       where("searchableTitle", "<=", wordsInLowercaseSearchTitle[0] + "\uf8ff"),
       orderBy("searchableTitle"),
@@ -16,6 +25,10 @@ export default async function sortAndFilter(value, sortType, category) {
     // category filtering
     if (category && category !== "none") {
       constraints.push(where("category", "==", category));
+    }
+    // filter by district
+    if (district && district !== "all") {
+      constraints.push(where("district", "==", district));
     }
 
     const q = query(collection(db, "items"), ...constraints);
@@ -31,6 +44,12 @@ export default async function sortAndFilter(value, sortType, category) {
         item.searchableTitle?.includes(word),
       ),
     );
+
+    if (selectedCities && selectedCities.length > 0) {
+      reFilteredItemsArray = reFilteredItemsArray.filter((item) =>
+        selectedCities.includes(item.city),
+      );
+    }
 
     // sort func
     const getScore = (title, words) => {
@@ -69,5 +88,6 @@ export default async function sortAndFilter(value, sortType, category) {
     return reFilteredItemsArray;
   } catch (err) {
     console.log(err);
+    return [];
   }
 }
