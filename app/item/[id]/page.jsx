@@ -83,19 +83,26 @@ export default function ItemDetails() {
   //  Derived values
   const timeText = TimeText(item);
   const category = item?.category;
+  const { fetchItems } = useFetchItems();
+  const [hasMore, setHasMore] = useState("");
 
   //  Fetch related items
-  useFetchItems(
-    setRelatedItems,
-    setRelatedLoading,
-    "category",
-    "==",
-    category,
-    "createdAt",
-    "desc",
-    6,
-    setError,
-  );
+  useEffect(() => {
+    if (!category) return;
+    fetchItems(
+      setRelatedItems,
+      setRelatedLoading,
+      "category",
+      "==",
+      category,
+      "createdAt",
+      "desc",
+      6,
+      setHasMore,
+      setError,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category]);
 
   // Handlers
   const handleGalleryScroll = useCallback((ref) => {
@@ -404,7 +411,7 @@ export default function ItemDetails() {
                     No related items found.
                   </p>
                 )}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 border sm:border-0 border-gray-200">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 border-t border-l sm:border-0 border-gray-200">
                   {relatedItems.map(
                     (relateItem) =>
                       relateItem.id !== item.id && (
