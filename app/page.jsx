@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ItemCard from "./components/layouts/ItemCardHome";
 import Navbar from "./components/layouts/Navbar";
 import "lucide-react";
@@ -18,10 +18,12 @@ export default function Home() {
   const searchParams = useSearchParams();
   const categories = OtherData.categories;
   const locations = citiesByDistrictList;
+  const { fetchItems } = useFetchItems();
 
   // declair
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchMoreLoading, setFetchMoreLoading] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState(false);
   const [searchInput, setSearchInput] = useState("");
@@ -38,18 +40,24 @@ export default function Home() {
   const [showLocationModel, setShowLocationModel] = useState(false);
   const [district, setDistrict] = useState("all");
   const [seletedCities, setSelectedCities] = useState([]);
+  const [hasMore, setHasMore] = useState(true);
+  const loadMoreRef = useRef(null);
 
-  useFetchItems(
-    setItems,
-    setLoading,
-    "status",
-    "==",
-    "available",
-    "createdAt",
-    "desc",
-    25,
-    setError,
-  );
+  useEffect(() => {
+    fetchItems(
+      setItems,
+      setLoading,
+      "status",
+      "==",
+      "available",
+      "createdAt",
+      "desc",
+      6,
+      setHasMore,
+      setError,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // run sort and filter
   const runSortAndFilter = async function (
@@ -138,6 +146,38 @@ export default function Home() {
 
     return () => clearTimeout(delay);
   }, [searchInput, items, search]);
+
+  // infinite scrolling
+  useEffect(() => {
+    if (search || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!fetchMoreLoading && entries[0].isIntersecting) {
+          fetchItems(
+            setItems,
+            setFetchMoreLoading,
+            "status",
+            "==",
+            "available",
+            "createdAt",
+            "desc",
+            6,
+            setHasMore,
+            setError,
+            true,
+          );
+        }
+      },
+      {
+        rootMargin: "300px",
+      },
+    );
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, hasMore, fetchItems]);
 
   useEffect(() => {
     if (!search) return;
@@ -299,6 +339,10 @@ export default function Home() {
               <ItemCardSearch key={item.id} item={item} />
             ))}
           </div>
+        )}
+        {fetchMoreLoading && <SkeletonHomePage />}
+        {!search && hasMore && !loading && (
+          <div ref={loadMoreRef} className="h-10"></div>
         )}
         {showLocationModel && (
           <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">

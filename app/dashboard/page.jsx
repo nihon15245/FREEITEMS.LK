@@ -5,7 +5,7 @@ import { ChevronRight, CircleChevronDown, User } from "lucide-react";
 import Link from "next/link";
 import ItemCardProfile from "../components/layouts/ItemCardProfile";
 import useFetchItems from "../components/functions/useFetchItems";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { SketelonProfileItemCard } from "../components/skeletons/SkeletonProfileItemCard";
 
@@ -15,25 +15,31 @@ export default function Dashboard() {
 
   // stores
   const [items, setItems] = useState([]);
+  const { fetchItems } = useFetchItems();
 
   // declaration
   const [loading, setLoading] = useState(true);
   const [showMore, setShowMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
 
   // error
   const [error, setError] = useState("");
 
-  useFetchItems(
-    setItems,
-    setLoading,
-    "ownerId",
-    "==",
-    authLoading ? null : user?.uid,
-    "createdAt",
-    "desc",
-    showMore ? 10 : 3,
-    setError,
-  );
+  useEffect(() => {
+    fetchItems(
+      setItems,
+      setLoading,
+      "ownerId",
+      "==",
+      authLoading ? null : user?.uid,
+      "createdAt",
+      "desc",
+      showMore ? 10 : 3,
+      setHasMore,
+      setError,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleUpdateItem = (id, newStatus) => {
     setItems((prev) =>
@@ -47,7 +53,7 @@ export default function Dashboard() {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  console.log(error);
+  error && console.log(error);
 
   return (
     <ProtectedRoute>
