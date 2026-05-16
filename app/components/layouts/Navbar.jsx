@@ -1,6 +1,6 @@
 "use client";
 import { useAuth } from "@/context/AuthContext";
-import { LayoutGrid, Menu, UserRound, X } from "lucide-react";
+import { LayoutGrid, Menu, PlusCircle, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
@@ -22,70 +22,89 @@ export default function Navbar() {
 
   useEffect(() => {
     document.body.style.overflow = showMenu ? "hidden" : "auto";
+    return () => {
+      document.body.style.overflow = "auto";
+    };
   }, [showMenu]);
 
   return (
-    <div className="">
-      <div className="fixed w-full z-50">
-        <div className="py-4 bg-white shadow-lg caret-transparent">
-          <div className="flex justify-between max-w-7xl mx-auto px-4">
-            <div className="text-2xl font-bold text-primary-600 mt-1">
-              <Link href="/">FREEITEMS.LK</Link>
-            </div>
-            <div className="flex">
-              <div className="mt-2 mx-5 flex">
-                <Link href="/" className="flex">
-                  <div className="hidden sm:block">Categories</div>
-                  <LayoutGrid className="mx-2" />
+    <div>
+      <div className="fixed inset-x-0 top-0 z-50">
+        <div className="border-b border-primary-100/80 bg-white/95 shadow-sm backdrop-blur caret-transparent">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-xl font-black tracking-tight text-primary-700 sm:text-2xl"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary-600 text-sm font-black text-white shadow-sm">
+                F
+              </span>
+              <span>FREEITEMS.LK</span>
+            </Link>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="hidden items-center gap-1 rounded-full border border-gray-200 bg-gray-50 p-1 text-sm font-medium text-gray-600 md:flex">
+                <Link
+                  href="/"
+                  className="flex items-center gap-2 rounded-full px-3 py-2 transition hover:bg-white hover:text-primary-700 hover:shadow-sm"
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                  <span>Categories</span>
                 </Link>
-                <div className="hidden md:flex">
-                  {!user ? (
-                    <>
-                      <Link href="/login" className="mx-2">
-                        Login
-                      </Link>
-                      <Link href="/login" className="mx-2">
-                        Register
-                      </Link>
-                    </>
-                  ) : (
-                    <>
-                      <Link href="/" className="mx-2">
-                        Home
-                      </Link>
-                      <Link href="/post" className="mx-2">
-                        New Listing
-                      </Link>
-                      <Link
-                        href=""
-                        type="button"
-                        className="mx-2"
-                        onClick={handleLogout}
-                      >
-                        Logout
-                      </Link>
-                    </>
-                  )}
-                </div>
+                {!user ? (
+                  <>
+                    <Link
+                      href="/login"
+                      className="rounded-full px-3 py-2 transition hover:bg-white hover:text-primary-700 hover:shadow-sm"
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="rounded-full bg-white px-3 py-2 text-primary-700 shadow-sm transition hover:bg-primary-50"
+                    >
+                      Register
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href="/post"
+                      className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-primary-700 shadow-sm transition hover:bg-primary-50"
+                    >
+                      <PlusCircle className="h-4 w-4" />
+                      <span>New Listing</span>
+                    </Link>
+                    <button
+                      type="button"
+                      className="rounded-full px-3 py-2 transition hover:bg-white hover:text-primary-700 hover:shadow-sm"
+                      onClick={handleLogout}
+                    >
+                      Logout
+                    </button>
+                  </>
+                )}
               </div>
               {user && (
-                <span className="font-semibold mt-2 mr-2">
+                <span className="hidden max-w-28 truncate text-sm font-semibold text-gray-700 sm:block">
                   {user.displayName?.split(" ")[0] || user.email?.split("@")[0]}
                 </span>
               )}
-              <Link
-                href="/dashboard"
-                className="bg-primary-600 p-2 rounded-full hidden md:block"
-              >
-                <UserRound color="white" />
-              </Link>
+              {user && (
+                <Link
+                  href="/dashboard"
+                  aria-label="Dashboard"
+                  className="hidden h-10 w-10 place-items-center rounded-full bg-primary-600 text-white shadow-sm transition hover:bg-primary-700 md:grid"
+                >
+                  <UserRound className="h-5 w-5" />
+                </Link>
+              )}
               <button
                 aria-label="Toggle menu"
                 aria-expanded={showMenu}
                 onClick={() => setShowMenu(!showMenu)}
-                className="bg-primary-600 p-2 rounded-full cursor-pointer md:hidden"
+                className="grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-primary-600 text-white shadow-sm transition hover:bg-primary-700 md:hidden"
               >
-                <Menu color="white" />
+                <Menu className="h-5 w-5" />
               </button>
             </div>
           </div>
@@ -97,31 +116,34 @@ export default function Navbar() {
           />
         )}
         <div
-          className={`md:hidden fixed top-0 left-0 w-3/4 h-screen z-50 bg-gray-200 transform transition-transform duration-300 border border-blue-500 ${showMenu ? "translate-x-0" : "-translate-x-1000"} `}
+          className={`fixed left-0 top-0 z-50 h-screen w-[82%] max-w-sm transform border-r border-primary-100 bg-white shadow-2xl transition-transform duration-300 md:hidden ${showMenu ? "translate-x-0" : "-translate-x-full"} `}
           aria-hidden={!showMenu}
         >
-          <div className="text-2xl font-bold text-primary-500 mt-5 mx-5 flex justify-between">
-            <Link href="/">FREEITEMS.LK</Link>
+          <div className="mx-5 mt-5 flex items-center justify-between text-2xl font-bold text-primary-600">
+            <Link href="/" onClick={() => setShowMenu(false)}>
+              FREEITEMS.LK
+            </Link>
             <button
-              className="cursor-pointer"
+              aria-label="Close menu"
+              className="grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-gray-200 text-gray-600"
               onClick={() => setShowMenu(!showMenu)}
             >
-              <X size="35" />
+              <X className="h-5 w-5" />
             </button>
           </div>
-          <div className="flex flex-col mt-3 text-lg text-text">
+          <div className="mt-5 flex flex-col text-base font-medium text-text">
             {!user ? (
               <>
                 <Link
                   href="/login"
-                  className="border-b border-gray-400 py-4 px-5"
+                  className="border-b border-gray-100 px-5 py-4 transition hover:bg-primary-50 hover:text-primary-700"
                   onClick={() => setShowMenu(false)}
                 >
                   Login
                 </Link>
                 <Link
                   href="/register"
-                  className="border-b border-gray-400 py-4 px-5"
+                  className="border-b border-gray-100 px-5 py-4 transition hover:bg-primary-50 hover:text-primary-700"
                   onClick={() => setShowMenu(false)}
                 >
                   Register
@@ -131,37 +153,38 @@ export default function Navbar() {
               <>
                 <Link
                   href="/"
-                  className="border-b border-gray-400 py-4 px-5"
+                  className="border-b border-gray-100 px-5 py-4 transition hover:bg-primary-50 hover:text-primary-700"
                   onClick={() => setShowMenu(false)}
                 >
                   Home
                 </Link>
                 <Link
                   href="/dashboard"
-                  className="border-b border-gray-400 py-4 px-5"
+                  className="border-b border-gray-100 px-5 py-4 transition hover:bg-primary-50 hover:text-primary-700"
                   onClick={() => setShowMenu(false)}
                 >
                   Dashboard
                 </Link>
                 <Link
                   href="/post"
-                  className="border-b border-gray-400 py-4 px-5"
+                  className="border-b border-gray-100 px-5 py-4 transition hover:bg-primary-50 hover:text-primary-700"
+                  onClick={() => setShowMenu(false)}
                 >
                   Create a New Listing
                 </Link>
-                <Link
-                  href="/"
-                  className="border-b border-gray-400 py-4 px-5"
+                <button
+                  type="button"
+                  className="border-b border-gray-100 px-5 py-4 text-left transition hover:bg-primary-50 hover:text-primary-700"
                   onClick={handleLogout}
                 >
                   Logout
-                </Link>
+                </button>
               </>
             )}
           </div>
         </div>
       </div>
-      <div className="pt-20 bg-white"></div>
+      <div className="pt-16"></div>
     </div>
   );
 }

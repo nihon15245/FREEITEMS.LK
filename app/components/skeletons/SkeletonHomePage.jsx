@@ -2,13 +2,13 @@ import React from "react";
 
 export default function SkeletonHomePage() {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 border-t sm:border-0 border-gray-200">
+    <div className="grid grid-cols-2 gap-3 px-3 sm:grid-cols-3 sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
       {Array.from({ length: 10 }).map((_, i) => (
         <div
-          className="border-b border-r sm:rounded sm:border-0 sm:shadow sm:m-2 lg:m-1 border-gray-300 overflow-hidden bg-white p-2 sm:p-4 lg:p-3 animate-pulse"
+          className="overflow-hidden rounded-lg border border-gray-200 bg-white p-3 shadow-sm animate-pulse"
           key={i}
         >
-          <div className="space-y-1">
+          <div className="flex items-center justify-between gap-4">
             <div className="h-3 bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 rounded w-1/3"></div>
             <div className="h-3 bg-linear-to-r from-gray-300 via-gray-200 to-gray-300 rounded w-1/4"></div>
           </div>

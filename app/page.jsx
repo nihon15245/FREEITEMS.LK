@@ -1,8 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import ItemCard from "./components/layouts/ItemCardHome";
 import Navbar from "./components/layouts/Navbar";
-import "lucide-react";
 import useFetchItems from "./components/functions/useFetchItems";
 import SkeletonHomePage from "./components/skeletons/SkeletonHomePage";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,8 +10,17 @@ import { MapPin, Search, X } from "lucide-react";
 import sortAndFilter from "./components/functions/sortAndFilter";
 import { OtherData } from "./data/otherData";
 import { citiesByDistrictList } from "./data/location";
+import {
+  collection,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore";
+import { db } from "@/firebase/firebase.config";
 
-export default function Home() {
+function HomeContent() {
   // assign
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -40,6 +48,7 @@ export default function Home() {
   const [showLocationModel, setShowLocationModel] = useState(false);
   const [district, setDistrict] = useState("all");
   const [selectedCities, setSelectedCities] = useState([]);
+  const [citySearch, setCitySearch] = useState("");
   const [hasMore, setHasMore] = useState(true);
   const loadMoreRef = useRef(null);
   const isFetchingRef = useRef(false);
@@ -93,26 +102,63 @@ export default function Home() {
     }
   };
 
+  const pushSearchParams = ({
+    value = searchInput,
+    sort = sortType,
+    selectedCategory = category,
+    selectedDistrict = district,
+    cities = selectedCities,
+  } = {}) => {
+    const params = new URLSearchParams({
+      q: value,
+      sort,
+      category: selectedCategory,
+      district: selectedDistrict,
+      cities: cities.join(","),
+    });
+
+    router.push(`/?${params.toString()}`);
+  };
+
+  const resetFilters = () => {
+    setCategory("none");
+    setSortType("best");
+    setSelectedCities([]);
+    setDistrict("all");
+    setCitySearch("");
+
+    if (!search) return;
+
+    pushSearchParams({
+      sort: "best",
+      selectedCategory: "none",
+      selectedDistrict: "all",
+      cities: [],
+    });
+    runSortAndFilter(searchInput, "best", "none", "all", []);
+  };
+
   // fetch back
   useEffect(() => {
     const fetchBackSearch = async () => {
       if (searchedQuery && searchedQuery !== "") {
+        const restoredCities = citiesParam
+          ? citiesParam.split(",").filter(Boolean)
+          : [];
         setSearchInput(searchedQuery);
         const value = searchedQuery;
         setSearch(true);
         setSortType(sortParam || "best");
         setCategory(catParam || "none");
         setDistrict(districtParam || "all");
-        setSelectedCities(
-          citiesParam ? citiesParam.split(",").filter(Boolean) : [],
-        );
+        setSelectedCities(restoredCities);
 
         runSortAndFilter(
           value,
           sortParam || "best",
           catParam || "none",
           districtParam,
-          citiesParam,
+          restoredCities,
         );
       } else {
         setSearch(false);
@@ -125,28 +171,38 @@ export default function Home() {
 
   // debounced search suggestion
   useEffect(() => {
-    const delay = setTimeout(() => {
-      const value = searchInput;
+    const delay = setTimeout(async () => {
+      const value = searchInput.toLowerCase().trim();
 
-      if (value.trim().length < 2) {
+      if (!showDropDown) return;
+
+      if (value.length < 2) {
         setShowDropDown(false);
         return;
       }
 
-      if (search) return;
-
-      const filtered = items.filter((item) =>
-        item.title?.toLowerCase().includes(value.toLowerCase()),
-      );
-
-      const slicedFiltered = filtered.slice(0, 10);
-
-      setFilteredItemsSearch(slicedFiltered);
-      setShowDropDown(true);
+      try {
+        const q = query(
+          collection(db, "items"),
+          where("searchableTitle", ">=", value),
+          where("searchableTitle", "<=", value + "\uf8ff"),
+          orderBy("searchableTitle"),
+          limit(10),
+        );
+        const snapshot = await getDocs(q);
+        const result = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setFilteredItemsSearch(result);
+        setShowDropDown(true);
+      } catch (err) {
+        console.log(err);
+      }
     }, 300);
 
     return () => clearTimeout(delay);
-  }, [searchInput, items, search]);
+  }, [searchInput, showDropDown]);
 
   // infinite scrolling
   useEffect(() => {
@@ -183,9 +239,7 @@ export default function Home() {
   useEffect(() => {
     if (!search) return;
     const applySortAndFilter = async () => {
-      router.push(
-        `/?q=${searchInput}&sort=${sortType}&category=${category}&district=${district}&cities=${selectedCities.join(",")}`,
-      );
+      pushSearchParams();
       runSortAndFilter(
         searchInput,
         sortType || "best",
@@ -198,22 +252,46 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sortType, category, searchInput, search]);
 
+  const visibleCities =
+    district !== "all"
+      ? (locations[district] || []).filter((item) =>
+          item.toLowerCase().includes(citySearch.toLowerCase().trim()),
+        )
+      : [];
+  const displayedCount = search ? filteredItems.length : items.length;
+  const activeFilterCount =
+    (sortType !== "best" ? 1 : 0) +
+    (category !== "none" ? 1 : 0) +
+    (district !== "all" ? 1 : 0) +
+    selectedCities.length;
+
   error && console.log(error);
 
   return (
-    <div>
+    <div className="min-h-screen">
       <Navbar />
-      <div className="max-w-7xl mx-auto bg-white sm:px-4 pb-1">
-        <div className="items-start lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-5 lg:mt-5">
-          <aside className="mb-3 flex w-full flex-col gap-2 lg:gap-4 border-y border-primary-100 bg-primary-50 px-4 pt-2 lg:py-4 shadow-sm lg:sticky lg:top-24 lg:mb-0 lg:w-[320px] lg:self-start lg:rounded-lg lg:border">
+      <main className="mx-auto max-w-7xl pb-10 sm:px-4 lg:px-6">
+        <div className="items-start lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:pt-6">
+          <aside className="sticky top-16 z-30 mb-4 flex w-full flex-col gap-3 border-y border-primary-100 bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:top-24 lg:mb-0 lg:w-[320px] lg:rounded-lg lg:border lg:p-4">
+            <div className="hidden lg:block">
+              <p className="text-xs font-bold uppercase text-primary-600">
+                Find items
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-gray-900">
+                Search and filters
+              </h2>
+            </div>
+
             <div className="relative w-full">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-primary-500" />
               <input
                 type="text"
-                placeholder="Search for Item..."
+                placeholder="Search for items"
                 value={searchInput}
                 onChange={(e) => {
                   const value = e.target.value;
                   setSearchInput(value);
+                  setShowDropDown(value.trim().length >= 2);
 
                   if (value === "") {
                     setFilteredItemsSearch([]);
@@ -223,6 +301,9 @@ export default function Home() {
                     router.push(`/`);
                     setCategory("none");
                     setSortType("best");
+                    setSelectedCities([]);
+                    setDistrict("all");
+                    setCitySearch("");
                     return;
                   }
                 }}
@@ -232,16 +313,26 @@ export default function Home() {
                     handleSearch(searchInput);
                   }
                 }}
-                className="h-12 w-full rounded-lg border border-primary-200 bg-white py-3 pl-4 pr-20 text-base text-gray-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-primary-500 focus:ring-2 focus:ring-primary-200"
+                className="h-12 w-full rounded-lg border border-primary-100 bg-white py-3 pl-10 pr-20 text-base font-medium text-gray-800 shadow-sm outline-none transition placeholder:text-gray-400 focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
               />
               <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 gap-1.5">
                 {searchInput && searchInput !== "" && (
                   <button
                     type="button"
                     aria-label="Clear search"
-                    className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-200 text-gray-600 transition hover:bg-gray-300 cursor-pointer"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700"
                     onClick={() => {
                       setSearchInput("");
+                      setFilteredItemsSearch([]);
+                      setShowDropDown(false);
+                      setFilteredItems([]);
+                      setSearch(false);
+                      setCategory("none");
+                      setSortType("best");
+                      setSelectedCities([]);
+                      setDistrict("all");
+                      setCitySearch("");
+                      router.push(`/`);
                     }}
                   >
                     <X className="h-4 w-4" />
@@ -250,43 +341,46 @@ export default function Home() {
                 <button
                   type="button"
                   aria-label="Search"
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-white shadow-sm transition hover:bg-primary-700 cursor-pointer"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-primary-600 text-white shadow-sm transition hover:bg-primary-700"
                   onClick={() => handleSearch(searchInput)}
                 >
                   <Search className="h-4 w-4" />
                 </button>
               </div>
               {showDropDown && (
-                <div className="absolute z-40 mt-2 w-full overflow-hidden rounded-lg border border-gray-200 bg-white py-2 shadow-xl">
-                  {filteredItemsSearch.length == 0 && (
-                    <div className="px-4 py-3 text-sm text-gray-500">
-                      📦 No items. Try again.
+                <div className="absolute z-40 mt-2 max-h-80 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white py-2 shadow-xl">
+                  {filteredItemsSearch.length === 0 && (
+                    <div className="px-4 py-3 text-sm font-medium text-gray-500">
+                      No matching items found.
                     </div>
                   )}
                   {filteredItemsSearch.map((item) => (
-                    <div
+                    <button
+                      type="button"
                       key={item.id}
-                      className="cursor-pointer border-b border-gray-100 px-4 py-3 text-sm text-gray-700 last:border-0 hover:bg-primary-50"
+                      className="block w-full cursor-pointer border-b border-gray-100 px-4 py-3 text-left text-sm font-medium text-gray-700 transition last:border-0 hover:bg-primary-50 hover:text-primary-700"
                       onClick={() => {
-                        setShowDropDown(false);
                         const value = item.title;
                         setSearchInput(value);
+                        setFilteredItemsSearch([]);
+                        setShowDropDown(false);
                         handleSearch(value);
                       }}
                     >
                       {item.title}
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
             </div>
+
             {search && (
-              <div className="grid grid-cols-3 gap-2 lg:border-b border-primary-200 lg:pb-4 lg:grid-cols-1">
+              <div className="grid grid-cols-3 gap-2 border-t border-primary-100 pt-3 lg:grid-cols-1">
                 <select
-                  className={`h-11 w-full text-center cursor-pointer rounded-lg border px-3 text-sm font-medium shadow-sm outline-none transition focus:ring-2 focus:ring-primary-200 ${
+                  className={`h-11 w-full cursor-pointer rounded-lg border px-2 text-center text-xs font-bold shadow-sm outline-none transition focus:ring-4 focus:ring-primary-100 sm:text-sm ${
                     sortType === "best"
-                      ? "border-primary-200 bg-white text-gray-700 hover:border-primary-300"
-                      : "border-primary-500 bg-primary-500 text-white"
+                      ? "border-primary-100 bg-white text-gray-700 hover:border-primary-300"
+                      : "border-primary-500 bg-primary-600 text-white"
                   }`}
                   value={sortType}
                   onChange={(e) => setSortType(e.target.value)}
@@ -296,10 +390,10 @@ export default function Home() {
                   <option value="oldest">Oldest</option>
                 </select>
                 <select
-                  className={`h-11 w-full cursor-pointer rounded-lg border px-3 text-sm font-medium shadow-sm outline-none transition focus:ring-2 focus:ring-primary-200 ${
+                  className={`h-11 w-full cursor-pointer rounded-lg border px-2 text-xs font-bold shadow-sm outline-none transition focus:ring-4 focus:ring-primary-100 sm:text-sm ${
                     category === "none"
-                      ? "border-primary-200 bg-white text-gray-700 hover:border-primary-300"
-                      : "border-primary-500 bg-primary-500 text-white"
+                      ? "border-primary-100 bg-white text-gray-700 hover:border-primary-300"
+                      : "border-primary-500 bg-primary-600 text-white"
                   }`}
                   value={category}
                   onChange={(e) => {
@@ -307,254 +401,198 @@ export default function Home() {
                     setCategory(value);
                   }}
                 >
-                  <option value="none" className="text-center">
-                    Categories
-                  </option>
+                  <option value="none">Category</option>
                   {categories.map((item) => (
-                    <option key={item} value={item} className="text-center">
+                    <option key={item} value={item}>
                       {item}
                     </option>
                   ))}
                 </select>
                 <button
-                  className={`flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium shadow-sm transition ${
+                  type="button"
+                  className={`flex h-11 w-full cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 text-xs font-bold shadow-sm transition sm:gap-2 sm:text-sm ${
                     district === "all"
-                      ? "border-primary-200 bg-white text-gray-700 hover:border-primary-300"
-                      : "border-primary-500 bg-primary-500 text-white"
+                      ? "border-primary-100 bg-white text-gray-700 hover:border-primary-300"
+                      : "border-primary-500 bg-primary-600 text-white"
                   }`}
                   onClick={() => setShowLocationModel(true)}
                 >
-                  <MapPin size={18} />
-                  <span>Location</span>
+                  <MapPin className="h-4 w-4" />
+                  <span className="truncate">
+                    {district === "all" ? "Location" : district}
+                  </span>
                 </button>
                 <button
-                  className="hidden h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-600 shadow-sm transition hover:border-primary-300 hover:text-primary-600 lg:flex"
-                  onClick={() => {
-                    setCategory("none");
-                    setSortType("best");
-                    setSelectedCities([]);
-                    setDistrict("all");
-                    router.push(
-                      `/?q=${searchInput}&sort=${"best"}&category=${"none"}&district=${"all"}&cities=`,
-                    );
-                    runSortAndFilter(
-                      searchInput,
-                      sortType || "best",
-                      category,
-                      "all",
-                      [],
-                    );
-                  }}
+                  type="button"
+                  className="hidden h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-white px-3 text-sm font-bold text-gray-600 shadow-sm transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700 lg:flex"
+                  onClick={resetFilters}
                 >
-                  Reset
+                  Reset filters
                 </button>
               </div>
             )}
+
             {search && (
-              <div>
-                {/* Quick Filters */}
-                <div className="hidden space-y-5 lg:block">
-                  <div>
-                    <h3 className="mb-1 text-sm font-semibold text-gray-800">
-                      Quick Filters
-                    </h3>
-                    <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                      Categories
-                    </p>
-                  </div>
+              <div className="hidden space-y-5 border-t border-primary-100 pt-4 lg:block">
+                <div>
+                  <h3 className="mb-1 text-sm font-bold text-gray-900">
+                    Quick filters
+                  </h3>
+                  <p className="text-xs font-bold uppercase text-gray-500">
+                    Categories
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  {["Electronics", "Furniture", "Books"].map((item) => (
+                    <button
+                      type="button"
+                      key={item}
+                      className={`cursor-pointer rounded-full border px-2 py-2 text-xs font-bold leading-tight transition ${
+                        category === item
+                          ? "border-primary-500 bg-primary-600 text-white"
+                          : "border-primary-100 bg-white text-gray-700 hover:border-primary-300 hover:bg-primary-50"
+                      }`}
+                      onClick={() => {
+                        setCategory(item);
+
+                        if (search) {
+                          pushSearchParams({ selectedCategory: item });
+                          runSortAndFilter(
+                            searchInput,
+                            sortType || "best",
+                            item,
+                            district,
+                            selectedCities,
+                          );
+                        }
+                      }}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-bold uppercase text-gray-500">
+                    Locations
+                  </p>
+
                   <div className="grid grid-cols-2 gap-2 text-center">
-                    <span
-                      className={`cursor-pointer rounded-full border px-2 py-2 text-xs font-medium leading-tight transition ${
-                        category === "Electronics"
-                          ? "bg-primary-500 text-white border-primary-500"
-                          : "border-primary-200 bg-white text-gray-700 hover:border-primary-300 hover:bg-primary-50"
-                      }`}
-                      onClick={() => {
-                        const value = "Electronics";
-                        setCategory(value);
+                    {Object.keys(locations)
+                      .slice(0, 6)
+                      .map((item) => (
+                        <button
+                          type="button"
+                          key={item}
+                          onClick={() => {
+                            setDistrict(item);
+                            setSelectedCities([]);
+                            setCitySearch("");
 
-                        if (search) {
-                          router.push(
-                            `/?q=${searchInput}&sort=${sortType}&category=${value}&district=${district}&cities=${selectedCities.join(",")}`,
-                          );
+                            if (search) {
+                              pushSearchParams({
+                                selectedDistrict: item,
+                                cities: [],
+                              });
 
-                          runSortAndFilter(
-                            searchInput,
-                            sortType || "best",
-                            value,
-                            district,
-                            selectedCities,
-                          );
-                        }
-                      }}
-                    >
-                      Electronics
-                    </span>
-                    <span
-                      className={`cursor-pointer rounded-full border px-2 py-2 text-xs font-medium leading-tight transition ${
-                        category === "Furniture"
-                          ? "bg-primary-500 text-white border-primary-500"
-                          : "border-primary-200 bg-white text-gray-700 hover:border-primary-300 hover:bg-primary-50"
-                      }`}
-                      onClick={() => {
-                        const value = "Furniture";
-                        setCategory(value);
-
-                        if (search) {
-                          router.push(
-                            `/?q=${searchInput}&sort=${sortType}&category=${value}&district=${district}&cities=${selectedCities.join(",")}`,
-                          );
-
-                          runSortAndFilter(
-                            searchInput,
-                            sortType || "best",
-                            value,
-                            district,
-                            selectedCities,
-                          );
-                        }
-                      }}
-                    >
-                      Furniture
-                    </span>
-                    <span
-                      className={`cursor-pointer rounded-full border px-2 py-2 text-xs font-medium leading-tight transition ${
-                        category === "Books"
-                          ? "bg-primary-500 text-white border-primary-500"
-                          : "border-primary-200 bg-white text-gray-700 hover:border-primary-300 hover:bg-primary-50"
-                      }`}
-                      onClick={() => {
-                        const value = "Books";
-                        setCategory(value);
-
-                        if (search) {
-                          router.push(
-                            `/?q=${searchInput}&sort=${sortType}&category=${value}&district=${district}&cities=${selectedCities.join(",")}`,
-                          );
-
-                          runSortAndFilter(
-                            searchInput,
-                            sortType || "best",
-                            value,
-                            district,
-                            selectedCities,
-                          );
-                        }
-                      }}
-                    >
-                      Books
-                    </span>
-                  </div>
-                  <div>
-                    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
-                      Locations
-                    </p>
-
-                    <div className="grid grid-cols-2 gap-2 text-center">
-                      {Object.keys(locations)
-                        .slice(0, 6)
-                        .map((item) => (
-                          <span
-                            key={item}
-                            onClick={() => {
-                              const value = item;
-                              setDistrict(value);
-                              setSelectedCities([]);
-
-                              if (search) {
-                                router.push(
-                                  `/?q=${searchInput}&sort=${sortType}&category=${category}&district=${value}&cities=${selectedCities.join(",")}`,
-                                );
-
-                                runSortAndFilter(
-                                  searchInput,
-                                  sortType || "best",
-                                  category,
-                                  value,
-                                  [],
-                                );
-                              }
-                            }}
-                            className={`cursor-pointer rounded-full border px-2 py-2 text-xs font-medium leading-tight transition ${
-                              district === item
-                                ? "bg-primary-500 text-white border-primary-500"
-                                : "border-primary-200 bg-white text-gray-700 hover:border-primary-300 hover:bg-primary-50"
-                            }`}
-                          >
-                            {item}
-                          </span>
-                        ))}
-                    </div>
+                              runSortAndFilter(
+                                searchInput,
+                                sortType || "best",
+                                category,
+                                item,
+                                [],
+                              );
+                            }
+                          }}
+                          className={`cursor-pointer rounded-full border px-2 py-2 text-xs font-bold leading-tight transition ${
+                            district === item
+                              ? "border-primary-500 bg-primary-600 text-white"
+                              : "border-primary-100 bg-white text-gray-700 hover:border-primary-300 hover:bg-primary-50"
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      ))}
                   </div>
                 </div>
               </div>
             )}
-            {/* Sidebar Footer */}
-            <div className="hidden border-t border-primary-200 pt-4 lg:block">
-              <div className="rounded-lg bg-white/80 py-4 text-center text-4xl text-primary-500 shadow-sm">
-                ♲
-              </div>
-              <div className="pt-3 text-center text-xs leading-5 text-gray-500">
-                Freeitems.lk · Browse freely, share freely
+
+            <div className="hidden border-t border-primary-100 pt-4 lg:block">
+              <div className="rounded-lg border border-primary-100 bg-primary-50 p-4 text-center">
+                <p className="text-sm font-bold text-primary-700">
+                  {activeFilterCount > 0
+                    ? `${activeFilterCount} active filters`
+                    : "Browse freely"}
+                </p>
+                <p className="mt-1 text-xs text-gray-500">
+                  Freeitems.lk listings update as people share.
+                </p>
               </div>
             </div>
           </aside>
-          <div className="min-w-0">
+
+          <section className="min-w-0">
+            <div className="mb-4 flex flex-col gap-3 px-4 sm:px-0 md:flex-row md:items-end md:justify-between">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase text-primary-600">
+                  {search ? "Search results" : "Latest listings"}
+                </p>
+                <h1 className="mt-1 line-clamp-2 wrap-break-words text-2xl font-black text-gray-950 sm:text-3xl">
+                  {search ? `Results for "${searchInput}"` : "Available items"}
+                </h1>
+              </div>
+              {!loading && (
+                <div className="w-fit rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-600 shadow-sm">
+                  {displayedCount} {displayedCount === 1 ? "item" : "items"}
+                </div>
+              )}
+            </div>
+
             {loading && <SkeletonHomePage />}
             {!loading &&
               (!search ? items.length === 0 : filteredItems.length === 0) && (
-                <div className="flex flex-col items-center justify-center py-20 text-center bg-primary-50 m-5 rounded">
-                  <div className="text-5xl mb-4 text-gray-600">㋡</div>
+                <div className="mx-3 flex flex-col items-center justify-center rounded-lg border border-dashed border-primary-200 bg-white px-6 py-16 text-center shadow-sm sm:mx-0">
+                  <div className="mb-5 grid h-16 w-16 place-items-center rounded-full bg-primary-50 text-primary-600">
+                    <Search className="h-7 w-7" />
+                  </div>
                   {!search && (
                     <div>
-                      <h2 className="text-lg font-semibold">No items yet</h2>
-                      <p className="text-sm text-gray-500 mt-1">
-                        Be the first to share something useful!
+                      <h2 className="text-lg font-bold text-gray-900">
+                        No items yet
+                      </h2>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Be the first to share something useful.
                       </p>
                     </div>
                   )}
                   {search && (
-                    <div className="text-gray-600">
-                      <h2 className="text-lg font-semibold">
-                        No results found.
+                    <div className="max-w-md text-gray-600">
+                      <h2 className="text-lg font-bold text-gray-900">
+                        No results found
                       </h2>
-                      <span>
-                        Try clearing the filteres.{" "}
-                        <span
-                          className="underline text-blue-500 cursor-pointer"
-                          onClick={() => {
-                            setCategory("none");
-                            setSortType("best");
-                            setSelectedCities([]);
-                            setDistrict("all");
-                            router.push(
-                              `/?q=${searchInput}&sort=${"best"}&category=${"none"}&district=${"all"}&cities=`,
-                            );
-                            runSortAndFilter(
-                              searchInput,
-                              sortType || "best",
-                              category,
-                              "all",
-                              [],
-                            );
-                          }}
-                        >
-                          Click Here
-                        </span>
-                      </span>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Try clearing the filters or searching a different item.
+                      </p>
+                      <button
+                        type="button"
+                        className="mt-5 rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700"
+                        onClick={resetFilters}
+                      >
+                        Clear filters
+                      </button>
                     </div>
                   )}
                 </div>
               )}
             {!loading && items.length > 0 && !search && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 border-t sm:border-0 border-gray-200 gap-y-1">
+              <div className="grid grid-cols-2 gap-3 px-3 sm:grid-cols-3 sm:px-0 lg:grid-cols-3 xl:grid-cols-4">
                 {items.map((item) => (
                   <ItemCard key={item.id} item={item} />
                 ))}
               </div>
             )}
             {!loading && filteredItems.length > 0 && search && (
-              <div className="border-t-2 sm:border-0 border-gray-200">
+              <div className="space-y-3">
                 {filteredItems.map((item) => (
                   <ItemCardSearch key={item.id} item={item} />
                 ))}
@@ -562,92 +600,135 @@ export default function Home() {
             )}
             {fetchMoreLoading && <SkeletonHomePage />}
             {!search && hasMore && !loading && (
-              <div ref={loadMoreRef} className="h-10"></div>
+              <div ref={loadMoreRef} className="h-10" />
             )}
             {!search && !hasMore && !loading && (
-              <div className="text-center py-6 text-gray-500 mt-auto">
-                🎉 You&apos;ve reached the end
+              <div className="mx-3 mt-6 rounded-full border border-gray-200 bg-white px-4 py-3 text-center text-sm font-semibold text-gray-500 shadow-sm sm:mx-0">
+                You&apos;ve reached the end
               </div>
             )}
-          </div>
+          </section>
         </div>
-        {/*  location model */}
-        {showLocationModel && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-            <div className="bg-white p-5 rounded-2xl max-w-md w-[90%] space-y-3">
-              <h1 className="text-lg text-primary-600 mb-5 font-bold">
-                Set Location
-              </h1>
-              <select
-                className="w-full p-2 border rounded cursor-pointer"
-                value={district}
-                onChange={(e) => {
-                  setDistrict(e.target.value);
-                  setSelectedCities([]);
-                }}
-              >
-                <option value="all">Choose a District</option>
-                {Object.keys(locations).map((item) => (
-                  <option value={item} key={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-              <div className="w-full">
-                <input
-                  type="text"
-                  className={`p-2 border rounded w-full ${district && district === "all" ? "opacity-50  cursor-not-allowed " : "opacity-100 cursor-pointer "}`}
-                  placeholder={
-                    district && district === "all"
-                      ? "Select a district first..."
-                      : "Search for Cities..."
-                  }
-                  disabled={district && district === "all" ? true : false}
-                />
 
-                <div className="mt-3 text-lg text-primary-500">
-                  Choose Cities
-                </div>
-                <div className="px-2 py-3 w-full max-h-80 overflow-scroll space-y-2">
-                  {district !== "all" &&
-                    locations[district].map((item) => (
-                      <div className="space-x-2 cursor-pointer" key={item}>
-                        <input
-                          type="checkbox"
-                          className=" cursor-pointer"
-                          checked={selectedCities.includes(item)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedCities((prev) => [...prev, item]);
-                            } else {
-                              setSelectedCities((prev) =>
-                                prev.filter((c) => c !== item),
-                              );
-                            }
-                          }}
-                        />
-                        <span>{item}</span>
+        {showLocationModel && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-gray-950/50 backdrop-blur-sm sm:items-center sm:p-4">
+            <div className="w-full max-w-lg overflow-hidden rounded-t-2xl border border-gray-200 bg-white shadow-2xl sm:rounded-2xl">
+              <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+                <h1 className="text-lg font-black text-gray-950">
+                  Set location
+                </h1>
+                <button
+                  type="button"
+                  aria-label="Close location modal"
+                  className="grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-700"
+                  onClick={() => {
+                    setShowLocationModel(false);
+                    setCitySearch("");
+                    setDistrict(districtParam || "all");
+                    setSelectedCities(
+                      citiesParam ? citiesParam.split(",").filter(Boolean) : [],
+                    );
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-4 px-5 py-5">
+                <select
+                  className="h-12 w-full cursor-pointer rounded-lg border border-gray-200 bg-white px-3 text-sm font-bold text-gray-700 outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+                  value={district}
+                  onChange={(e) => {
+                    setDistrict(e.target.value);
+                    setSelectedCities([]);
+                    setCitySearch("");
+                  }}
+                >
+                  <option value="all">Choose a district</option>
+                  {Object.keys(locations).map((item) => (
+                    <option value={item} key={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="w-full">
+                  <input
+                    type="text"
+                    value={citySearch}
+                    onChange={(e) => setCitySearch(e.target.value)}
+                    className={`h-12 w-full rounded-lg border border-gray-200 px-3 text-sm font-medium outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100 ${
+                      district === "all"
+                        ? "cursor-not-allowed bg-gray-50 text-gray-400"
+                        : "bg-white text-gray-700"
+                    }`}
+                    placeholder={
+                      district === "all"
+                        ? "Select a district first"
+                        : "Search cities"
+                    }
+                    disabled={district === "all"}
+                  />
+
+                  <div className="mt-4 flex items-center justify-between">
+                    <div className="text-sm font-bold text-gray-900">
+                      Choose cities
+                    </div>
+                    {selectedCities.length > 0 && (
+                      <button
+                        type="button"
+                        className="text-xs font-bold text-primary-600 hover:text-primary-700"
+                        onClick={() => setSelectedCities([])}
+                      >
+                        Clear cities
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="hide-scrollbar mt-2 max-h-72 w-full space-y-2 overflow-y-auto rounded-lg border border-gray-100 bg-gray-50 p-2">
+                    {district === "all" && (
+                      <div className="px-3 py-8 text-center text-sm font-medium text-gray-500">
+                        Select a district to show cities.
                       </div>
-                    ))}
+                    )}
+                    {district !== "all" && visibleCities.length === 0 && (
+                      <div className="px-3 py-8 text-center text-sm font-medium text-gray-500">
+                        No cities found.
+                      </div>
+                    )}
+                    {district !== "all" &&
+                      visibleCities.map((item) => (
+                        <label
+                          className="flex cursor-pointer items-center gap-3 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-primary-50"
+                          key={item}
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 cursor-pointer accent-primary-600"
+                            checked={selectedCities.includes(item)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedCities((prev) => [...prev, item]);
+                              } else {
+                                setSelectedCities((prev) =>
+                                  prev.filter((c) => c !== item),
+                                );
+                              }
+                            }}
+                          />
+                          <span>{item}</span>
+                        </label>
+                      ))}
+                  </div>
                 </div>
               </div>
-              <div className="flex justify-between">
+
+              <div className="flex items-center justify-between gap-3 border-t border-gray-100 bg-gray-50 px-5 py-4">
                 <button
-                  className="py-2 px-4 border border-gray-600 text-gray-600 rounded cursor-pointer"
+                  type="button"
+                  className="cursor-pointer rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-600 shadow-sm transition hover:border-primary-200 hover:text-primary-700"
                   onClick={() => {
-                    setSelectedCities([]);
-                    setDistrict("all");
-                    if (!search) return;
-                    router.push(
-                      `/?q=${searchInput}&sort=${sortType}&category=${category}&district=${"all"}&cities=`,
-                    );
-                    runSortAndFilter(
-                      searchInput,
-                      sortType || "best",
-                      category,
-                      "all",
-                      [],
-                    );
+                    resetFilters();
                     setShowLocationModel(false);
                   }}
                 >
@@ -655,24 +736,37 @@ export default function Home() {
                 </button>
                 <div className="flex justify-end gap-2">
                   <button
-                    className="py-2 px-4 border rounded cursor-pointer"
+                    type="button"
+                    className="cursor-pointer rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-600 shadow-sm transition hover:border-primary-200 hover:text-primary-700"
                     onClick={() => {
                       setShowLocationModel(false);
-                      setSelectedCities([]);
-                      setDistrict("all");
+                      setCitySearch("");
+                      setDistrict(districtParam || "all");
+                      setSelectedCities(
+                        citiesParam
+                          ? citiesParam.split(",").filter(Boolean)
+                          : [],
+                      );
                     }}
                   >
                     Close
                   </button>
                   <button
-                    className={`bg-primary-600 border rounded py-2 px-6 text-white ${district && district === "all" ? "opacity-50 cursor-not-allowed" : "opacity-100 cursor-pointer"}`}
-                    disabled={district && district === "all" ? true : false}
+                    type="button"
+                    className={`rounded-lg border border-primary-600 bg-primary-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700 ${
+                      district === "all"
+                        ? "cursor-not-allowed opacity-50"
+                        : "cursor-pointer"
+                    }`}
+                    disabled={district === "all"}
                     onClick={() => {
                       setShowLocationModel(false);
+                      setCitySearch("");
                       if (!search) return;
-                      router.push(
-                        `/?q=${searchInput}&sort=${sortType}&category=${category}&district=${district}&cities=${selectedCities.join(",")}`,
-                      );
+                      pushSearchParams({
+                        selectedDistrict: district,
+                        cities: selectedCities,
+                      });
                       runSortAndFilter(
                         searchInput,
                         sortType || "best",
@@ -689,7 +783,26 @@ export default function Home() {
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen">
+          <Navbar />
+          <main className="mx-auto max-w-7xl pb-10 sm:px-4 lg:px-6">
+            <div className="lg:pt-6">
+              <SkeletonHomePage />
+            </div>
+          </main>
+        </div>
+      }
+    >
+      <HomeContent />
+    </Suspense>
   );
 }

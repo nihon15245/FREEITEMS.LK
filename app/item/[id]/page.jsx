@@ -9,9 +9,16 @@ import { db } from "@/firebase/firebase.config";
 import { doc, getDoc } from "firebase/firestore";
 import {
   ArrowLeft,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
+  ImageIcon,
   MapPin,
+  PackageCheck,
+  Phone,
+  ShieldCheck,
+  Tag,
+  UserRound,
   X,
   XIcon,
 } from "lucide-react";
@@ -85,6 +92,15 @@ export default function ItemDetails() {
   const category = item?.category;
   const { fetchItems } = useFetchItems();
   const [hasMore, setHasMore] = useState("");
+  const itemImages = item?.images || [];
+  const relatedItemsWithoutCurrent = item
+    ? relatedItems.filter((relateItem) => relateItem.id !== item.id)
+    : [];
+  const details = [
+    { label: "Brand", value: item?.brand || "Unknown" },
+    { label: "Model", value: item?.model || "Unknown" },
+    { label: "Condition", value: item?.condition || "Unknown" },
+  ];
 
   //  Fetch related items
   useEffect(() => {
@@ -131,90 +147,130 @@ export default function ItemDetails() {
   }, []);
 
   return (
-    <div>
+    <div className="min-h-screen">
       <Navbar />
-      <div className="max-w-7xl sm:mx-auto">
-        <div
-          className="flex text-gray-600 text-sm cursor-pointer mx-2"
+      <main className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          className="mb-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-600 shadow-sm transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
           onClick={handleGoBack}
         >
-          <ArrowLeft className="mr-2 my-1" />
-          <p className="my-auto">Back to</p>
-        </div>
-        {item && !loading && (
-          <div className="mx-2">
-            <div className="flex flex-col md:flex-row gap-x-6">
-              <div className="w-full md:basis-2/3">
-                <div className="relative w-full">
-                  <div
-                    className="bg-gray-200 w-full h-60 sm:h-100 overflow-x-auto flex snap-x snap-mandatory gap-3 hide-scrollbar"
-                    onScroll={() => handleGalleryScroll(galleryRef)}
-                    ref={galleryRef}
-                  >
-                    {item.images && item.images.length > 0 ? (
-                      item.images.map((img, index) => (
-                        <div
-                          className="relative min-w-full h-60 sm:h-100 snap-center"
-                          key={index}
-                        >
-                          {showImageSkeleton[`main-${index}`] !== false && (
-                            <SkeletonImage />
-                          )}
+          <ArrowLeft className="h-4 w-4" />
+          Back to listings
+        </button>
 
-                          <Image
-                            src={img}
-                            alt={`${item.title} Image ${index + 1}`}
-                            className={`w-full h-full object-contain rounded cursor-pointer transition-opacity duration-300 ${
-                              showImageSkeleton[`main-${index}`] === false
-                                ? "opacity-100"
-                                : "opacity-0"
-                            }`}
-                            width={100}
-                            height={100}
-                            loading={index === 0 ? "eager" : "lazy"}
-                            onClick={() => {
-                              setCurrentImage(index);
-                              setImageShow(true);
-                            }}
-                            onLoad={() => {
-                              setShowImageSkeleton((prev) => ({
-                                ...prev,
-                                [`main-${index}`]: false,
-                              }));
-                            }}
-                            sizes="(max-width: 640px) 100vw, 700px"
-                          />
+        {item && !loading && (
+          <div className="space-y-10">
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+              <section className="min-w-0 space-y-5">
+                <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+                  <div className="relative bg-gray-950">
+                    <div
+                      className="hide-scrollbar flex h-72 snap-x snap-mandatory overflow-x-auto scroll-smooth sm:h-[32rem]"
+                      onScroll={() => handleGalleryScroll(galleryRef)}
+                      ref={galleryRef}
+                    >
+                      {itemImages.length > 0 ? (
+                        itemImages.map((img, index) => (
+                          <div
+                            className="relative flex h-full min-w-full snap-center items-center justify-center bg-gray-950"
+                            key={index}
+                          >
+                            {showImageSkeleton[`main-${index}`] !== false && (
+                              <SkeletonImage />
+                            )}
+
+                            <Image
+                              src={img}
+                              alt={`${item.title} Image ${index + 1}`}
+                              className={`h-full w-full cursor-zoom-in object-contain transition-opacity duration-300 ${
+                                showImageSkeleton[`main-${index}`] === false
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              }`}
+                              width={900}
+                              height={900}
+                              loading={index === 0 ? "eager" : "lazy"}
+                              onClick={() => {
+                                setCurrentImage(index);
+                                setImageShow(true);
+                              }}
+                              onLoad={() => {
+                                setShowImageSkeleton((prev) => ({
+                                  ...prev,
+                                  [`main-${index}`]: false,
+                                }));
+                              }}
+                              sizes="(max-width: 640px) 100vw, 800px"
+                            />
+                          </div>
+                        ))
+                      ) : (
+                        <div className="flex h-full min-w-full flex-col items-center justify-center gap-3 bg-gray-100 text-gray-500">
+                          <ImageIcon className="h-12 w-12 text-gray-300" />
+                          <p className="text-sm font-bold">
+                            No images available
+                          </p>
                         </div>
-                      ))
-                    ) : (
-                      <div className="bg-gray-200 min-w-full h-60 sm:h-100">
-                        No images available
+                      )}
+                    </div>
+
+                    {itemImages.length > 0 && (
+                      <div className="absolute right-3 top-3 rounded-full bg-gray-950/70 px-3 py-1 text-xs font-bold text-white shadow-sm">
+                        {currentImage + 1} / {itemImages.length}
                       </div>
                     )}
-                  </div>
-                  {item.images && item.images.length > 0 && (
-                    <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
-                      {currentImage + 1} / {item.images.length}
-                    </div>
-                  )}
 
-                  {item.images && item.images.length > 1 && (
-                    <div>
-                      <div className="flex justify-center gap-2 mt-2 md:hidden">
-                        {item.images.map((img, index) => (
+                    {itemImages.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Previous image"
+                          className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-gray-800 shadow-sm transition hover:bg-white md:grid"
+                          onClick={() => handleSwipt("left")}
+                        >
+                          <ChevronLeft className="h-5 w-5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Next image"
+                          className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/90 text-gray-800 shadow-sm transition hover:bg-white md:grid"
+                          onClick={() => handleSwipt("right")}
+                        >
+                          <ChevronRight className="h-5 w-5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {itemImages.length > 1 && (
+                    <>
+                      <div className="flex justify-center gap-2 px-4 py-3 md:hidden">
+                        {itemImages.map((img, index) => (
                           <span
-                            className={`rounded-full h-2 w-2 ${
+                            className={`h-2 w-2 rounded-full ${
                               currentImage === index
-                                ? `bg-primary-800`
-                                : `bg-white border`
+                                ? "bg-primary-700"
+                                : "bg-gray-300"
                             }`}
-                            key={index}
-                          ></span>
+                            key={img}
+                          />
                         ))}
                       </div>
-                      <div className="justify-center gap-2 mt-2 hidden md:flex overflow-x-auto">
-                        {item.images.map((img, index) => (
-                          <div key={index} className="relative">
+                      <div className="hidden gap-3 overflow-x-auto border-t border-gray-100 bg-gray-50 p-3 md:flex">
+                        {itemImages.map((img, index) => (
+                          <button
+                            type="button"
+                            key={img}
+                            className={`relative h-20 w-20 shrink-0 cursor-pointer overflow-hidden rounded-lg border bg-white transition ${
+                              currentImage === index
+                                ? "border-primary-500 ring-2 ring-primary-100"
+                                : "border-gray-200 hover:border-primary-200"
+                            }`}
+                            onClick={() => {
+                              handleMediumImageClicks(index);
+                            }}
+                          >
                             {showImageSkeleton[`thumb-${index}`] !== false && (
                               <SkeletonImage />
                             )}
@@ -222,7 +278,7 @@ export default function ItemDetails() {
                             <Image
                               src={img}
                               alt={`${item.title} Image ${index + 1}`}
-                              className={`w-20 h-20 object-cover rounded cursor-pointer transition-opacity duration-300 ${
+                              className={`h-full w-full object-cover transition-opacity duration-300 ${
                                 showImageSkeleton[`thumb-${index}`] === false
                                   ? "opacity-100"
                                   : "opacity-0"
@@ -230,116 +286,124 @@ export default function ItemDetails() {
                               width={100}
                               height={100}
                               loading={index === 0 ? "eager" : "lazy"}
-                              onClick={() => {
-                                handleMediumImageClicks(index);
-                              }}
                               onLoad={() => {
                                 setShowImageSkeleton((prev) => ({
                                   ...prev,
                                   [`thumb-${index}`]: false,
                                 }));
                               }}
-                              sizes="(max-width: 640px) 100vw, 50px"
+                              sizes="80px"
                             />
-                          </div>
+                          </button>
                         ))}
                       </div>
-                      <div
-                        className="absolute top-45 right-2 bg-black/40 text-white text-xs px-1 py-1 rounded cursor-pointer hidden md:block"
-                        onClick={() => handleSwipt("right")}
-                      >
-                        <ChevronRight />
-                      </div>
-                      <div
-                        className="absolute top-45 left-2 bg-black/40 text-white text-xs px-1 py-1 rounded cursor-pointer hidden md:block"
-                        onClick={() => handleSwipt("left")}
-                      >
-                        <ChevronLeft />
-                      </div>
-                    </div>
+                    </>
                   )}
                 </div>
 
-                <div className="p-2 w-full">
-                  <div className="grid grid-cols-6 my-2">
-                    <div className="col-span-4">
-                      <h1 className="text-lg font-medium line-clamp-1">
-                        {item.title}
-                      </h1>
-                      <p className="flex text-sm text-gray-500">
-                        <MapPin size={20} className="mr-1 my-auto" />
-                        {item.city}, {item.district}
-                      </p>
-                    </div>
-                    <div className="col-span-2 flex justify-end text-sm text-gray-500 my-auto">
-                      <p>{timeText}</p>
-                    </div>
-                  </div>
-                  <div className="border-t border-gray-300 pt-5 mt-5">
-                    <div className="grid grid-cols-2">
-                      <p className="text-gray-500">Brand:</p>
-                      <p className="text-gray-700 font-medium line-clamp-1">
-                        {item.brand ? item.brand : "Unknown"}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2">
-                      <p className="text-gray-500">Model:</p>
-                      <p className="text-gray-700 font-medium line-clamp-1">
-                        {item.model ? item.model : "Unknown"}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2">
-                      <p className="text-gray-500">Condition:</p>
-                      <p className="text-gray-700 font-medium line-clamp-1">
-                        {item.condition ? item.condition : "Unknown"}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="border-b border-t border-gray-300 py-5 mt-5">
-                    <h2 className="text-lg font-medium">Description</h2>
-                    <p
-                      className={`text-gray-500 whitespace-pre-line ${showFullDescription ? "" : "line-clamp-10"}`}
-                    >
-                      {item.description}
-                    </p>
-                    {item.description && item.description.length > 300 && (
-                      <button
-                        className="w-full flex justify-end px-2 text-primary-700"
-                        onClick={() =>
-                          setShowFullDescription(!showFullDescription)
-                        }
-                      >
-                        {showFullDescription ? "read less..." : "read more..."}
-                      </button>
+                <div className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.category && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1 text-xs font-bold uppercase text-primary-700">
+                        <Tag className="h-3.5 w-3.5" />
+                        {item.category}
+                      </span>
                     )}
+                    {timeText && (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-600">
+                        <CalendarClock className="h-3.5 w-3.5" />
+                        {timeText}
+                      </span>
+                    )}
+                  </div>
+
+                  <h1 className="mt-4 text-2xl font-black leading-tight text-gray-950 sm:text-3xl">
+                    {item.title}
+                  </h1>
+                  <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-gray-500">
+                    <MapPin className="h-5 w-5 text-primary-600" />
+                    <span>
+                      {item.city}, {item.district}
+                    </span>
+                  </p>
+
+                  <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                    {details.map((detail) => (
+                      <div
+                        key={detail.label}
+                        className="rounded-lg border border-gray-100 bg-gray-50 p-4"
+                      >
+                        <p className="text-xs font-bold uppercase text-gray-400">
+                          {detail.label}
+                        </p>
+                        <p className="mt-1 line-clamp-1 text-sm font-bold text-gray-800">
+                          {detail.value}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
 
-              <div className="p-2 w-full md:basis-1/3">
-                <div className="border-b border-gray-300 pb-5">
-                  <h2 className="text-lg font-medium mb-3">
-                    Owner Information
+                <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                  <h2 className="text-lg font-black text-gray-950">
+                    Description
                   </h2>
-                  <div className="my-1 mx-2">
-                    <p className="text-gray-600 font-medium text-md">
-                      Listed By
-                    </p>
-                    <p className="line-clamp-1 font-bold text-md">
-                      {item.ownerName}
-                    </p>
+                  <p
+                    className={`mt-3 whitespace-pre-line text-sm leading-7 text-gray-600 ${
+                      showFullDescription ? "" : "line-clamp-12"
+                    }`}
+                  >
+                    {item.description || "No description provided."}
+                  </p>
+                  {item.description && item.description.length > 300 && (
+                    <button
+                      type="button"
+                      className="mt-3 cursor-pointer text-sm font-bold text-primary-700 transition hover:text-primary-800"
+                      onClick={() =>
+                        setShowFullDescription(!showFullDescription)
+                      }
+                    >
+                      {showFullDescription ? "Read less" : "Read more"}
+                    </button>
+                  )}
+                </section>
+              </section>
+
+              <aside className="space-y-4 lg:sticky lg:top-24">
+                <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="grid h-12 w-12 place-items-center rounded-full bg-primary-50 text-primary-600">
+                      <UserRound className="h-6 w-6" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold uppercase text-gray-400">
+                        Listed by
+                      </p>
+                      <h2 className="truncate text-lg font-black text-gray-950">
+                        {item.ownerName}
+                      </h2>
+                    </div>
                   </div>
-                  <div className="my-1 mx-2">
-                    <p className="text-gray-600 font-medium text-md">Contact</p>
+
+                  <div className="mt-5 rounded-lg border border-gray-100 bg-gray-50 p-4">
+                    <p className="mb-2 text-xs font-bold uppercase text-gray-400">
+                      Contact
+                    </p>
                     {user && user.emailVerified && (
-                      <p className=" font-bold text-md">{item.phone}</p>
+                      <a
+                        href={`tel:${item.phone}`}
+                        className="inline-flex items-center gap-2 text-lg font-black text-gray-950 transition hover:text-primary-700"
+                      >
+                        <Phone className="h-5 w-5 text-primary-600" />
+                        {item.phone || "Not provided"}
+                      </a>
                     )}
                     {user && !user.emailVerified && (
-                      <p className=" font-bold text-md">
+                      <p className="text-sm font-semibold leading-6 text-gray-600">
                         Please verify your{" "}
                         <Link
-                          href={"/verify-email"}
-                          className="text-blue-400 underline"
+                          href="/verify-email"
+                          className="font-bold text-primary-700 underline"
                         >
                           email address
                         </Link>{" "}
@@ -347,101 +411,137 @@ export default function ItemDetails() {
                       </p>
                     )}
                     {!user && (
-                      <p className=" font-bold text-md">
+                      <p className="text-sm font-semibold leading-6 text-gray-600">
                         Please{" "}
                         <Link
-                          href={"/login"}
-                          className="text-blue-400 underline"
+                          href="/login"
+                          className="font-bold text-primary-700 underline"
                         >
-                          Login
+                          login
                         </Link>{" "}
-                        to see details.
+                        to see contact details.
                       </p>
                     )}
                   </div>
-                </div>
-                <div className="border-b border-gray-300 py-5">
-                  <h2 className="text-lg font-medium mb-3">
-                    Request this Item
-                  </h2>
+                </section>
+
+                <section className="rounded-lg border border-primary-100 bg-primary-50 p-5 shadow-sm">
+                  <div className="mb-4 flex items-center gap-2">
+                    <PackageCheck className="h-5 w-5 text-primary-700" />
+                    <h2 className="text-lg font-black text-gray-950">
+                      Request this item
+                    </h2>
+                  </div>
 
                   {user && user.emailVerified && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <button className="bg-primary-700 text-white rounded py-2 font-medium hover:bg-primary-800">
+                    <div
+                      className={`grid gap-3 ${item.phone ? "sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" : ""}`}
+                    >
+                      <button
+                        type="button"
+                        className="cursor-pointer rounded-lg bg-primary-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800"
+                      >
                         Request
                       </button>
 
-                      <button
-                        className="border border-primary-700 text-primary-700 rounded py-2 font-medium hover:bg-primary-50"
-                        onClick={() =>
-                          (window.location.href = `tel:${item.phone}`)
-                        }
-                      >
-                        Call to Request
-                      </button>
+                      {item.phone && (
+                        <a
+                          href={`tel:${item.phone}`}
+                          className="rounded-lg border border-primary-700 bg-white px-4 py-3 text-center text-sm font-bold text-primary-700 shadow-sm transition hover:bg-primary-50"
+                        >
+                          Call to request
+                        </a>
+                      )}
                     </div>
                   )}
                   {user && !user.emailVerified && (
-                    <Link href={"/verify-email"}>
-                      <button className="bg-primary-600 w-full text-white rounded py-2 font-medium hover:bg-primary-800">
-                        Verify Email to Request the Item.
-                      </button>
+                    <Link
+                      href="/verify-email"
+                      className="flex items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      Verify email to request
                     </Link>
                   )}
                   {!user && (
-                    <Link href={"/login"}>
-                      <button className="bg-primary-500 w-full text-white rounded py-2 font-medium hover:bg-primary-800">
-                        Login to Request the Item.
-                      </button>
+                    <Link
+                      href="/login"
+                      className="block rounded-lg bg-primary-700 px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition hover:bg-primary-800"
+                    >
+                      Login to request
                     </Link>
                   )}
-                </div>
-              </div>
+                </section>
+              </aside>
             </div>
-            <div className="p-2">
-              <div className="pt-5">
-                <h2 className="text-lg font-medium mb-3">Related Items</h2>
-                {relatedLoading && (
-                  <div className="flex justify-center py-10">
-                    <div className="animate-spin h-6 w-6 border-2 border-primary-700 border-t-transparent rounded-full"></div>
-                  </div>
-                )}
-                {!relatedLoading && relatedItems.length === 0 && (
-                  <p className="text-gray-500 text-sm">
-                    No related items found.
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase text-primary-600">
+                    More like this
                   </p>
-                )}
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 border-t border-l sm:border-0 border-gray-200">
-                  {relatedItems.map(
-                    (relateItem) =>
-                      relateItem.id !== item.id && (
-                        <ItemCard key={relateItem.id} item={relateItem} />
-                      ),
-                  )}
+                  <h2 className="mt-1 text-xl font-black text-gray-950">
+                    Related items
+                  </h2>
                 </div>
               </div>
-            </div>
+
+              {relatedLoading && (
+                <div className="flex justify-center rounded-lg border border-gray-200 bg-white py-10 shadow-sm">
+                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary-700 border-t-transparent" />
+                </div>
+              )}
+              {!relatedLoading && relatedItemsWithoutCurrent.length === 0 && (
+                <div className="rounded-lg border border-dashed border-gray-200 bg-white px-5 py-8 text-center text-sm font-semibold text-gray-500">
+                  No related items found.
+                </div>
+              )}
+              {!relatedLoading && relatedItemsWithoutCurrent.length > 0 && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  {relatedItemsWithoutCurrent.map((relateItem) => (
+                    <ItemCard key={relateItem.id} item={relateItem} />
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         )}
+
         {loading && <SkeletonItemPage />}
-        <div
-          className={`w-full text-center text-gray-500 mx-auto ${!loading && !item ? `block` : `hidden`}`}
-        >
-          Loading item failed. Go Back...
-        </div>
-      </div>
-      {imageShow && (
-        <div className="fixed inset-0 z-50 bg-gray-900 flex justify-center items-center">
+
+        {!loading && !item && (
+          <div className="mx-auto max-w-lg rounded-lg border border-dashed border-gray-200 bg-white px-6 py-12 text-center shadow-sm">
+            <PackageCheck className="mx-auto h-10 w-10 text-gray-300" />
+            <h1 className="mt-4 text-lg font-black text-gray-950">
+              Item not found
+            </h1>
+            <p className="mt-2 text-sm font-medium text-gray-500">
+              Loading item failed. Please go back and try another listing.
+            </p>
+            <button
+              type="button"
+              className="mt-5 rounded-full bg-primary-700 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800"
+              onClick={handleGoBack}
+            >
+              Go back
+            </button>
+          </div>
+        )}
+      </main>
+
+      {imageShow && itemImages.length > 0 && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950">
           <div
-            className="w-full h-full overflow-x-auto flex snap-x snap-mandatory hide-scrollbar"
+            className="hide-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto"
             onClick={(e) => e.stopPropagation()}
             onScroll={() => handleGalleryScroll(fullscreenGalleryRef)}
             ref={fullscreenGalleryRef}
           >
-            {item.images.map((img, index) => (
+            {itemImages.map((img, index) => (
               <div
-                className="min-w-full h-full flex items-center justify-center snap-center relative  "
-                key={index}
+                className="relative flex h-full min-w-full snap-center items-center justify-center p-4 sm:p-8"
+                key={img}
               >
                 {showImageSkeleton[`full-${index}`] !== false && (
                   <SkeletonImage />
@@ -450,8 +550,8 @@ export default function ItemDetails() {
                 <Image
                   src={img}
                   alt={`${item.title} image ${index + 1}`}
-                  width={1200}
-                  height={1200}
+                  width={1400}
+                  height={1400}
                   className={`max-h-full max-w-full object-contain transition-opacity duration-300 ${
                     showImageSkeleton[`full-${index}`] === false
                       ? "opacity-100"
@@ -468,32 +568,35 @@ export default function ItemDetails() {
               </div>
             ))}
           </div>
-          {item.images && (
-            <div className="absolute top-4 left-4 bg-gray-700 text-white text-sm px-3 py-1 rounded">
-              {currentImage + 1} / {item.images.length}
-            </div>
-          )}
 
-          <div
-            className="absolute top-4 right-4 text-white flex items-center gap-2 cursor-pointer"
+          <div className="absolute left-4 top-4 rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-white backdrop-blur">
+            {currentImage + 1} / {itemImages.length}
+          </div>
+
+          <button
+            type="button"
+            className="absolute right-4 top-4 flex cursor-pointer items-center gap-2 rounded-full bg-white/10 px-3 py-2 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
             onClick={() => setImageShow(false)}
           >
-            <p className="text-sm">Tap to close</p>
-            <X size={28} />
-          </div>
+            Close
+            <X className="h-5 w-5" />
+          </button>
         </div>
       )}
+
       {error && (
         <div
-          className="fixed top-4 right-4 max-w-sm w-full bg-white border border-red-200 rounded-lg shadow-xl p-4 flex items-start space-x-3 z-50"
+          className="fixed right-4 top-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-lg border border-red-200 bg-white p-4 shadow-xl"
           role="alert"
         >
-          <div
-            className="shrink-0 text-red-500 my-auto"
+          <button
+            type="button"
+            aria-label="Dismiss error"
+            className="shrink-0 cursor-pointer text-red-500"
             onClick={() => setError("")}
           >
-            <XIcon />
-          </div>
+            <XIcon className="h-5 w-5" />
+          </button>
           <div>
             <p className="font-bold text-red-800">Error</p>
             <p className="text-sm text-red-600">{error}</p>

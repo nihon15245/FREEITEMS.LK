@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import ProtectedRoute from "../components/functions/ProtectedRoute";
 import Navbar from "../components/layouts/Navbar";
 import Image from "next/image";
@@ -27,7 +27,7 @@ import { OtherData } from "../data/otherData";
 const MAX_IMAGES = 5;
 const MAX_SIZE = 5 * 1024 * 1024;
 
-export default function Post() {
+function PostContent() {
   // hooks
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -673,5 +673,22 @@ export default function Post() {
         )}
       </ProtectedRoute>
     </div>
+  );
+}
+
+export default function Post() {
+  return (
+    <Suspense
+      fallback={
+        <div>
+          <Navbar />
+          <div className="mx-auto max-w-5xl px-4 py-10 text-sm font-semibold text-gray-500">
+            Loading form...
+          </div>
+        </div>
+      }
+    >
+      <PostContent />
+    </Suspense>
   );
 }
