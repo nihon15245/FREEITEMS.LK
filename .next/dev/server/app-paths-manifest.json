@@ -1,3 +1,6 @@
 {
+  "/chats/[id]/page": "app/chats/[id]/page.js",
+  "/chats/page": "app/chats/page.js",
+  "/item/[id]/page": "app/item/[id]/page.js",
   "/page": "app/page.js"
 }

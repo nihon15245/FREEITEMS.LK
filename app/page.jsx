@@ -269,7 +269,7 @@ function HomeContent() {
 
   return (
     <div className="min-h-screen">
-      <Navbar />
+      <Navbar page="home" />
       <main className="mx-auto max-w-7xl pb-10 sm:px-4 lg:px-6">
         <div className="items-start lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6 lg:pt-6">
           <aside className="sticky top-16 z-30 mb-4 flex w-full flex-col gap-3 border-y border-primary-100 bg-white/95 px-4 py-3 shadow-sm backdrop-blur lg:top-24 lg:mb-0 lg:w-[320px] lg:rounded-lg lg:border lg:p-4">
@@ -390,7 +390,7 @@ function HomeContent() {
                   <option value="oldest">Oldest</option>
                 </select>
                 <select
-                  className={`h-11 w-full cursor-pointer rounded-lg border px-2 text-xs font-bold shadow-sm outline-none transition focus:ring-4 focus:ring-primary-100 sm:text-sm ${
+                  className={`h-11 w-full text-center cursor-pointer rounded-lg border px-2 text-xs font-bold shadow-sm outline-none transition focus:ring-4 focus:ring-primary-100 sm:text-sm ${
                     category === "none"
                       ? "border-primary-100 bg-white text-gray-700 hover:border-primary-300"
                       : "border-primary-500 bg-primary-600 text-white"
@@ -534,14 +534,18 @@ function HomeContent() {
           <section className="min-w-0">
             <div className="mb-4 flex flex-col gap-3 px-4 sm:px-0 md:flex-row md:items-end md:justify-between">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase text-primary-600">
+                <p
+                  className={`font-bold uppercase text-primary-600 ${search ? "text-xs  " : "text-md"}`}
+                >
                   {search ? "Search results" : "Latest listings"}
                 </p>
-                <h1 className="mt-1 line-clamp-2 wrap-break-words text-2xl font-black text-gray-950 sm:text-3xl">
-                  {search ? `Results for "${searchInput}"` : "Available items"}
-                </h1>
+                {search && (
+                  <h1 className="mt-1 line-clamp-2 wrap-break-words text-2xl font-black text-gray-950 sm:text-3xl">
+                    {`Results for ${searchInput}`}
+                  </h1>
+                )}
               </div>
-              {!loading && (
+              {!loading && search && (
                 <div className="w-fit rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-600 shadow-sm">
                   {displayedCount} {displayedCount === 1 ? "item" : "items"}
                 </div>
@@ -575,7 +579,7 @@ function HomeContent() {
                       </p>
                       <button
                         type="button"
-                        className="mt-5 rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700"
+                        className="mt-5 rounded-full bg-primary-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700 cursor-pointer"
                         onClick={resetFilters}
                       >
                         Clear filters

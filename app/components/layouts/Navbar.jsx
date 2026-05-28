@@ -1,11 +1,19 @@
 "use client";
 import { useAuth } from "@/context/AuthContext";
-import { LayoutGrid, Menu, PlusCircle, UserRound, X } from "lucide-react";
+import {
+  Home,
+  LayoutGrid,
+  Menu,
+  MessageCircle,
+  PlusCircle,
+  UserRound,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 
-export default function Navbar() {
+export default function Navbar(passedParam) {
   const [showMenu, setShowMenu] = useState(false);
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -67,6 +75,26 @@ export default function Navbar() {
                   </>
                 ) : (
                   <>
+                    {passedParam["page"] && (
+                      <Link
+                        href={
+                          passedParam["page"] === "home" ? "/chats/all" : "/"
+                        }
+                      >
+                        {passedParam["page"] == "home" && (
+                          <div className="flex items-center gap-2 rounded-full px-3 py-2 hover:text-primary-700 hover:shadow-sm transition hover:bg-white">
+                            <MessageCircle className="h-4 w-4" />
+                            <span>Chats</span>
+                          </div>
+                        )}
+                        {passedParam["page"] == "chats" && (
+                          <div className="flex items-center gap-2 rounded-full px-3 py-2 hover:text-primary-700 hover:shadow-sm transition hover:bg-white">
+                            <Home className="h-4 w-4" />
+                            <span>Home</span>
+                          </div>
+                        )}
+                      </Link>
+                    )}
                     <Link
                       href="/post"
                       className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-primary-700 shadow-sm transition hover:bg-primary-50"
@@ -74,9 +102,10 @@ export default function Navbar() {
                       <PlusCircle className="h-4 w-4" />
                       <span>New Listing</span>
                     </Link>
+
                     <button
                       type="button"
-                      className="rounded-full px-3 py-2 transition hover:bg-white hover:text-primary-700 hover:shadow-sm"
+                      className="rounded-full px-3 py-2 transition hover:bg-white hover:text-primary-700 hover:shadow-sm cursor-pointer"
                       onClick={handleLogout}
                     >
                       Logout

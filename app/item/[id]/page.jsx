@@ -6,7 +6,14 @@ import TimeText from "@/app/components/functions/timeText";
 import useFetchItems from "@/app/components/functions/useFetchItems";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/firebase/firebase.config";
-import { doc, getDoc } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
 import {
   ArrowLeft,
   CalendarClock,
@@ -49,7 +56,12 @@ export default function ItemDetails() {
   const [imageShow, setImageShow] = useState(false);
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [showImageSkeleton, setShowImageSkeleton] = useState({});
-
+  const [showRequestModal, setShowRequestModel] = useState(false);
+  const [requestMessage, setRequestMessage] = useState(
+    "Hi, is this item still available?",
+  );
+  const [hasRequested, setHasRequested] = useState(null);
+  const [sendingRequest, setSendingRequest] = useState(false);
   // Error state
   const [error, setError] = useState("");
 
@@ -146,13 +158,96 @@ export default function ItemDetails() {
     }
   }, []);
 
+  // check already requested
+  useEffect(() => {
+    const checkRequest = async () => {
+      if (!user || !item) return;
+      if (user.uid === item.ownerId) return;
+      const sortedUserIds = [user.uid, item.ownerId].sort();
+      const chatId = `${item.id}_${sortedUserIds.join("_")}`;
+      const chatRef = doc(db, "chats", chatId);
+      try {
+        const chatSnap = await getDoc(chatRef);
+        setHasRequested(chatSnap.exists());
+      } catch (err) {
+        console.log(err);
+        setError("Something went wrong please try again.");
+      }
+    };
+    checkRequest();
+  }, [item, user]);
+
+  // request item function
+  const submitRequestItem = async () => {
+    if (sendingRequest) return;
+    try {
+      if (!user || !item) return;
+      if (user.uid === item.ownerId) {
+        setError("You can't request your own item.");
+        return;
+      }
+
+      const sortedUserIds = [user.uid, item.ownerId].sort();
+      const chatId = `${item.id}_${sortedUserIds.join("_")}`;
+      const chatRef = doc(db, "chats", chatId);
+      const cleanMessage = requestMessage.trim();
+
+      if (hasRequested) {
+        router.push(`/chats/${chatId}`);
+        return;
+      }
+
+      if (!cleanMessage) {
+        setError("Message cannot be empty.");
+        return;
+      }
+
+      setSendingRequest(true);
+
+      await setDoc(chatRef, {
+        participants: [user.uid, item.ownerId],
+
+        itemId: item.id,
+        itemTitle: item.title,
+        itemImage: item.images?.[0] || "",
+
+        ownerId: item.ownerId,
+        ownerName: item.ownerName,
+
+        requesterId: user.uid,
+        requesterName: user.displayName || "Unknown",
+
+        lastMessage: cleanMessage,
+        lastMessageSenderId: user.uid,
+
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await addDoc(collection(db, "chats", chatId, "messages"), {
+        senderId: user.uid,
+        senderName: user.displayName || "Unknown",
+        text: cleanMessage,
+        createdAt: serverTimestamp(),
+      });
+
+      setShowRequestModel(false);
+      setHasRequested(true);
+      router.push(`/chats/${chatId}`);
+    } catch (err) {
+      console.log(err);
+      setError("Something went wrong please try again.");
+    } finally {
+      setSendingRequest(false);
+    }
+  };
+
   return (
     <div className="min-h-screen">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
         <button
           type="button"
-          className="mb-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-600 shadow-sm transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+          className="my-2 inline-flex cursor-pointer items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-600 shadow-sm transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
           onClick={handleGoBack}
         >
           <ArrowLeft className="h-4 w-4" />
@@ -164,16 +259,16 @@ export default function ItemDetails() {
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
               <section className="min-w-0 space-y-5">
                 <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-                  <div className="relative bg-gray-950">
+                  <div className="relative bg-gray-300">
                     <div
-                      className="hide-scrollbar flex h-72 snap-x snap-mandatory overflow-x-auto scroll-smooth sm:h-[32rem]"
+                      className="hide-scrollbar flex h-72 snap-x snap-mandatory overflow-x-auto scroll-smooth sm:h-128"
                       onScroll={() => handleGalleryScroll(galleryRef)}
                       ref={galleryRef}
                     >
                       {itemImages.length > 0 ? (
                         itemImages.map((img, index) => (
                           <div
-                            className="relative flex h-full min-w-full snap-center items-center justify-center bg-gray-950"
+                            className="relative flex h-full min-w-full snap-center items-center justify-center bg-gray-100"
                             key={index}
                           >
                             {showImageSkeleton[`main-${index}`] !== false && (
@@ -439,9 +534,21 @@ export default function ItemDetails() {
                     >
                       <button
                         type="button"
-                        className="cursor-pointer rounded-lg bg-primary-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800"
+                        className={`cursor-pointer rounded-lg bg-primary-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800 ${hasRequested == null ? "opacity-50" : "opacity-100"}`}
+                        disabled={hasRequested == null ? true : false}
+                        onClick={() => {
+                          if (!hasRequested) {
+                            setShowRequestModel(true);
+                          } else {
+                            submitRequestItem();
+                          }
+                        }}
                       >
-                        Request
+                        {hasRequested === null
+                          ? "Loading..."
+                          : hasRequested
+                            ? "See conversation"
+                            : "Request"}
                       </button>
 
                       {item.phone && (
@@ -586,7 +693,7 @@ export default function ItemDetails() {
 
       {error && (
         <div
-          className="fixed right-4 top-4 z-[60] flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-lg border border-red-200 bg-white p-4 shadow-xl"
+          className="fixed right-4 top-4 z-60 flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-lg border border-red-200 bg-white p-4 shadow-xl"
           role="alert"
         >
           <button
@@ -600,6 +707,45 @@ export default function ItemDetails() {
           <div>
             <p className="font-bold text-red-800">Error</p>
             <p className="text-sm text-red-600">{error}</p>
+          </div>
+        </div>
+      )}
+      {showRequestModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl sm:rounded-2xl">
+            <div className="items-center justify-between border-b border-gray-100 px-5 py-4 space-y-2">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-black text-gray-950">
+                  Request this item
+                </h3>
+                <button
+                  type="button"
+                  disabled={sendingRequest}
+                  onClick={() => {
+                    setShowRequestModel(false);
+                  }}
+                >
+                  <XIcon className="h-6 w-6 rounded-full p-1 cursor-pointer bg-gray-500 text-white" />
+                </button>
+              </div>
+              <textarea
+                className="w-full h-20 border border-gray-300 rounded p-2 text-sm"
+                maxLength={500}
+                value={requestMessage}
+                onChange={(e) => {
+                  setRequestMessage(e.target.value);
+                }}
+              />
+              <button
+                className="w-full p-2 border rounded border-primary-500 cursor-pointer hover:bg-primary-100"
+                disabled={sendingRequest ? true : false}
+                onClick={() => {
+                  submitRequestItem();
+                }}
+              >
+                {sendingRequest ? "Sending Request..." : "Send Request"}
+              </button>
+            </div>
           </div>
         </div>
       )}
