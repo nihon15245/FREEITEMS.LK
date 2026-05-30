@@ -3,6 +3,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   Home,
   LayoutGrid,
+  LogOut,
   Menu,
   MessageCircle,
   PlusCircle,
@@ -105,9 +106,10 @@ export default function Navbar(passedParam) {
 
                     <button
                       type="button"
-                      className="rounded-full px-3 py-2 transition hover:bg-white hover:text-primary-700 hover:shadow-sm cursor-pointer"
+                      className="flex items-center gap-2 rounded-full px-3 py-2 hover:text-primary-700 hover:shadow-sm transition hover:bg-white"
                       onClick={handleLogout}
                     >
+                      <LogOut className="h-4 w-4" />
                       Logout
                     </button>
                   </>

@@ -251,7 +251,7 @@ export default function ItemDetails() {
           onClick={handleGoBack}
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to listings
+          Back
         </button>
 
         {item && !loading && (
