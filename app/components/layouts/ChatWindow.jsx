@@ -9,6 +9,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  updateDoc,
   writeBatch,
 } from "firebase/firestore";
 import {
@@ -151,6 +152,16 @@ export default function ChatWindow() {
             setLoading(false);
           },
         );
+
+        if (user.uid === chatData.ownerId) {
+          await updateDoc(chatRef, {
+            ownerLastReadAt: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(chatRef, {
+            requesterLastReadAt: serverTimestamp(),
+          });
+        }
       } catch (err) {
         console.log(err);
         if (ignore) return;
@@ -288,7 +299,7 @@ export default function ChatWindow() {
                       {message.senderName || chatPartner}
                     </p>
                   )}
-                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                  <p className="whitespace-pre-wrap wrap-break-words text-sm leading-relaxed">
                     {message.text}
                   </p>
                   {formatMessageTime(message) && (
@@ -309,7 +320,7 @@ export default function ChatWindow() {
         </div>
       </main>
 
-      <div className="z-30 shrink-0 border-t border-gray-100 bg-white/95 px-4 pt-3 shadow-[0_-10px_30px_rgba(15,23,42,0.04)] backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+      <div className="z-30 shrink-0 border-t border-gray-100 bg-white/95 px-4 pt-3 shadow-[0_-10px_30px_rgba(15,23,42,0.04)] backdrop-blur pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
         {sendError && (
           <p className="mx-auto mb-2 max-w-3xl text-sm font-medium text-red-500">
             {sendError}

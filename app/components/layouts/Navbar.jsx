@@ -1,5 +1,7 @@
 "use client";
 import { useAuth } from "@/context/AuthContext";
+import { db } from "@/firebase/firebase.config";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import {
   Home,
   LayoutGrid,
@@ -16,6 +18,7 @@ import React, { useEffect, useState } from "react";
 
 export default function Navbar(passedParam) {
   const [showMenu, setShowMenu] = useState(false);
+  const [hasUnreadChats, setHasUnreadChats] = useState(false);
   const { user, logout } = useAuth();
   const router = useRouter();
 
@@ -28,6 +31,38 @@ export default function Navbar(passedParam) {
       alert("Something went wrong.");
     }
   };
+
+  useEffect(() => {
+    if (!user?.uid) {
+      const resetUnread = setTimeout(() => setHasUnreadChats(false), 0);
+      return () => clearTimeout(resetUnread);
+    }
+
+    const q = query(
+      collection(db, "chats"),
+      where("participants", "array-contains", user.uid),
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const chats = snapshot.docs.map((doc) => doc.data());
+
+      const unreadExists = chats.some((chat) => {
+        const lastRead =
+          user.uid === chat.ownerId
+            ? chat.ownerLastReadAt
+            : chat.requesterLastReadAt;
+
+        return (
+          chat.lastMessageSenderId !== user.uid &&
+          (!lastRead || chat.updatedAt?.seconds > lastRead?.seconds)
+        );
+      });
+
+      setHasUnreadChats(unreadExists);
+    });
+
+    return unsubscribe;
+  }, [user?.uid]);
 
   useEffect(() => {
     document.body.style.overflow = showMenu ? "hidden" : "auto";
@@ -83,9 +118,12 @@ export default function Navbar(passedParam) {
                         }
                       >
                         {passedParam["page"] == "home" && (
-                          <div className="flex items-center gap-2 rounded-full px-3 py-2 hover:text-primary-700 hover:shadow-sm transition hover:bg-white">
+                          <div className="relative flex items-center gap-2 rounded-full px-3 py-2 hover:text-primary-700 hover:shadow-sm transition hover:bg-white">
                             <MessageCircle className="h-4 w-4" />
                             <span>Chats</span>
+                            {hasUnreadChats && (
+                              <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-red-500" />
+                            )}
                           </div>
                         )}
                         {passedParam["page"] == "chats" && (
@@ -129,14 +167,29 @@ export default function Navbar(passedParam) {
                   <UserRound className="h-5 w-5" />
                 </Link>
               )}
-              <button
-                aria-label="Toggle menu"
-                aria-expanded={showMenu}
-                onClick={() => setShowMenu(!showMenu)}
-                className="grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-primary-600 text-white shadow-sm transition hover:bg-primary-700 md:hidden"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
+              <div className="flex gap-3">
+                {passedParam["page"] !== "chats" && (
+                  <Link
+                    href={"/chats/all"}
+                    className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-full text-blue-500 shadow-sm transition hover:bg-primary-700 md:hidden"
+                  >
+                    <>
+                      <MessageCircle className="" />
+                      {hasUnreadChats && (
+                        <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500" />
+                      )}
+                    </>
+                  </Link>
+                )}
+                <button
+                  aria-label="Toggle menu"
+                  aria-expanded={showMenu}
+                  onClick={() => setShowMenu(!showMenu)}
+                  className="grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-primary-600 text-white shadow-sm transition hover:bg-primary-700 md:hidden"
+                >
+                  <Menu className="h-5 w-5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

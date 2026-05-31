@@ -48,6 +48,22 @@ export default function ChatSidebar() {
     return () => clearInterval(iv);
   }, []);
 
+  const hasUnread = (chat) => {
+    if (!chat.updatedAt) return false;
+    if (user.uid === chat.ownerId) {
+      return (
+        chat.lastMessageSenderId !== user.uid &&
+        (!chat.ownerLastReadAt ||
+          chat.updatedAt.seconds > chat.ownerLastReadAt.seconds)
+      );
+    }
+    return (
+      chat.lastMessageSenderId !== user.uid &&
+      (!chat.requesterLastReadAt ||
+        chat.updatedAt.seconds > chat.requesterLastReadAt.seconds)
+    );
+  };
+
   useEffect(() => {
     if (!user) return;
     const q = query(
@@ -206,15 +222,21 @@ export default function ChatSidebar() {
                           }`}
                         >
                           {updateTime(chat.updatedAt)}
+                          {hasUnread(chat) && (
+                            <div className="h-2.5 w-2.5 rounded-full bg-primary-500 mx-auto" />
+                          )}
                         </span>
                       </div>
 
                       <p className="mt-0.5 truncate text-xs font-semibold text-gray-500">
                         {getConversationName(chat)}
                       </p>
+
                       <p
                         className={`mt-1 line-clamp-2 text-sm leading-snug ${
-                          active ? "text-primary-800" : "text-gray-500"
+                          hasUnread(chat)
+                            ? "font-semibold text-blue-500"
+                            : "text-gray-500"
                         }`}
                       >
                         {chat.lastMessageSenderId === user.uid ? "you: " : ""}
