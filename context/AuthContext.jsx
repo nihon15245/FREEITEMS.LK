@@ -32,18 +32,18 @@ export function AuthProvider({ children }) {
   }, []);
 
   // email password login
-  const login = async function (email, password) {
-    const userCredential = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password,
-    );
-    const user = userCredential.user;
-    if (!user.emailVerified) {
-      await sendEmailVerification(user);
-      router.push("/verify-email");
-    }
-  };
+  // const login = async function (email, password) {
+  //   const userCredential = await signInWithEmailAndPassword(
+  //     auth,
+  //     email,
+  //     password,
+  //   );
+  //   const user = userCredential.user;
+  //   if (!user.emailVerified) {
+  //     await sendEmailVerification(user);
+  //     router.push("/verify-email");
+  //   }
+  // };
 
   // google login
   const googleLogin = async function () {
@@ -68,34 +68,34 @@ export function AuthProvider({ children }) {
   };
 
   // register
-  const register = async function (email, password, name) {
-    const userCredential = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password,
-    );
-    const user = userCredential.user;
-    // update the display name in firebase auth
-    await updateProfile(user, {
-      displayName: name,
-    });
-    try {
-      // create firestore user
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
-        name: name,
-        email: user.email,
-        role: "user",
-        createdAt: serverTimestamp(),
-      });
-      await sendEmailVerification(user);
-      router.push("/verify-email");
-      return user;
-    } catch (err) {
-      await user.delete();
-      throw err;
-    }
-  };
+  // const register = async function (email, password, name) {
+  //   const userCredential = await createUserWithEmailAndPassword(
+  //     auth,
+  //     email,
+  //     password,
+  //   );
+  //   const user = userCredential.user;
+  //   // update the display name in firebase auth
+  //   await updateProfile(user, {
+  //     displayName: name,
+  //   });
+  //   try {
+  //     // create firestore user
+  //     await setDoc(doc(db, "users", user.uid), {
+  //       uid: user.uid,
+  //       name: name,
+  //       email: user.email,
+  //       role: "user",
+  //       createdAt: serverTimestamp(),
+  //     });
+  //     await sendEmailVerification(user);
+  //     router.push("/verify-email");
+  //     return user;
+  //   } catch (err) {
+  //     await user.delete();
+  //     throw err;
+  //   }
+  // };
 
   // logout
   const logout = function () {
@@ -103,20 +103,17 @@ export function AuthProvider({ children }) {
   };
 
   // reset password
-  const resetPassword = async (email) => {
-    await sendPasswordResetEmail(auth, email);
-  };
+  // const resetPassword = async (email) => {
+  //   await sendPasswordResetEmail(auth, email);
+  // };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        login,
-        register,
         logout,
         googleLogin,
         loading,
-        resetPassword,
       }}
     >
       {children}

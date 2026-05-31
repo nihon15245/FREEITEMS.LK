@@ -10,9 +10,7 @@ export default function ProtectedRoute({ children }) {
   useEffect(() => {
     if (!loading) {
       if (!user) {
-        router.replace("/login");
-      } else if (!user.emailVerified) {
-        router.replace("/verify-email");
+        router.replace("/auth");
       }
     }
   }, [user, loading, router]);
@@ -27,7 +25,7 @@ export default function ProtectedRoute({ children }) {
     );
   }
 
-  if (!user || !user.emailVerified) {
+  if (!user) {
     return null;
   }
 
